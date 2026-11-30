@@ -122,6 +122,30 @@ Normal text pages skip OCR. The document list shows how many pages needed OCR.
   Without it, text PDFs work normally and scanned PDFs are rejected with a clear message.
 - Other languages: install the language pack and set e.g. `OCR_LANGUAGES=eng+hin`.
 
+## Evaluation (RAGAS)
+
+`evaluation/dataset.json` holds questions with reference answers written from the sample PDFs.
+`evaluation/run_eval.py` runs them through the real agent and scores the results with
+[RAGAS](https://docs.ragas.io), using `gpt-5-mini` as the judge (about $0.01 per run):
+
+```bash
+uv sync --extra eval                     # or: pip install -e .[eval]
+uv run python evaluation/run_eval.py --email demo@example.com
+```
+
+Latest run ([report](evaluation/results/)), hybrid retrieval + FlashRank, `top_k=4`:
+
+| Metric | Score |
+|---|---|
+| Faithfulness (answer supported by context) | 0.814 |
+| Answer relevancy | 0.787 |
+| Context precision | 0.979 |
+| Context recall | 1.000 |
+
+The first run scored 0.46 faithfulness and 0.63 recall: it showed that the router was sending
+conceptual questions ("LangChain vs LangGraph?") to the no-retrieval *general* route. Tightening the
+router prompt fixed it, which is exactly what the evaluation is for.
+
 ## MCP server
 
 `pdf-rag-mcp` exposes one account's PDF library as [Model Context Protocol](https://modelcontextprotocol.io)

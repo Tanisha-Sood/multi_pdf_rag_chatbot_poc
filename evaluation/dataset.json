@@ -1,0 +1,34 @@
+[
+  {
+    "question": "What does RAG stand for and what does it combine?",
+    "reference": "RAG stands for Retrieval-Augmented Generation. It combines information retrieval with text generation: relevant information is retrieved from an external source and given to an LLM as context so the answer is grounded in that material."
+  },
+  {
+    "question": "What are the six main steps in a RAG pipeline?",
+    "reference": "1) Load documents and extract their text, 2) split the text into chunks, 3) create embeddings for each chunk, 4) store the vectors with their text and metadata in a vector database, 5) retrieve context by embedding the question and searching for similar chunks, 6) generate an answer by sending the question and retrieved context to the language model."
+  },
+  {
+    "question": "What is the purpose of embeddings?",
+    "reference": "An embedding is a numerical vector that represents the semantic meaning of text. Texts with related meanings have vectors close together, which enables semantic search that finds relevant passages even when the question and passage use different words."
+  },
+  {
+    "question": "Which component is described as a vector database?",
+    "reference": "ChromaDB is described as a vector database that can store embeddings and support similarity search."
+  },
+  {
+    "question": "What is the difference between LangChain and LangGraph?",
+    "reference": "LangChain is a framework that connects language models, prompts, document loaders, retrievers and other components. LangGraph is a framework for building workflows as graphs made of a state, nodes that perform tasks, and edges that decide the next step."
+  },
+  {
+    "question": "Why are documents split into chunks, and what is the trade-off in chunk size?",
+    "reference": "Chunking makes long documents easier to index and retrieve. Very large chunks may contain unrelated information, while very small chunks may lose context; overlap between neighbouring chunks preserves information across chunk boundaries, and chunk size and overlap should be tested for the collection and task."
+  },
+  {
+    "question": "What are the limitations of RAG?",
+    "reference": "Retrieval may miss the right passage, the retrieved context may be incomplete, and the LLM may still misinterpret the evidence. Systems should test retrieval quality, show sources and handle missing information carefully."
+  },
+  {
+    "question": "What makes a useful prompt for document question answering?",
+    "reference": "A useful prompt clearly states the task, gives relevant context, describes the desired format and identifies constraints. For document question answering it can instruct the model to use only the supplied excerpts and to say when the answer is not present."
+  }
+]

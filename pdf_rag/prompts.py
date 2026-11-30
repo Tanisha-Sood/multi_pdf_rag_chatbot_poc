@@ -87,12 +87,13 @@ ROUTER_PROMPT = ChatPromptTemplate.from_messages([
         "You route requests for a PDF assistant. The user's PDFs are:\n{documents}\n"
         "{scope}\n\n"
         "Choose one action:\n"
-        "- search: a question that should be answered from passages in the PDFs "
-        "(this is the default for factual questions).\n"
+        "- search: ANY request for information, facts, definitions or explanations, "
+        "even if you could answer it from general knowledge. Answers must come from "
+        "the user's PDFs, so when in doubt choose search.\n"
         "- summarize: the user explicitly wants a summary / overview of a whole PDF.\n"
         "- compare: the user explicitly wants two PDFs compared.\n"
-        "- general: greetings, thanks, questions about you, or about which PDFs exist; "
-        "no document content is needed.\n"
+        "- general: only greetings, thanks, small talk, questions about you (the "
+        "assistant) or about which PDFs are uploaded.\n"
         "For summarize and compare, put the exact filenames from the list in `filenames` "
         "(one for summarize, two for compare).",
     ),

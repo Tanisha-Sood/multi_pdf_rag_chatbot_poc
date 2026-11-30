@@ -1,0 +1,238 @@
+{
+  "config": {
+    "chat_model": "gpt-5-mini",
+    "embedding_model": "text-embedding-3-small",
+    "retrieval_mode": "hybrid",
+    "reranker": "flashrank",
+    "top_k": 4,
+    "chunk_size": 1000
+  },
+  "summary": {
+    "faithfulness": 0.814,
+    "answer_relevancy": 0.787,
+    "context_precision": 0.979,
+    "context_recall": 1.0,
+    "avg_latency_s": 9.68
+  },
+  "rows": [
+    {
+      "question": "What does RAG stand for and what does it combine?",
+      "reference": "RAG stands for Retrieval-Augmented Generation. It combines information retrieval with text generation: relevant information is retrieved from an external source and given to an LLM as context so the answer is grounded in that material.",
+      "answer": "RAG stands for Retrieval-Augmented Generation. It combines information retrieval with text generation \u2014 i.e., a RAG system first searches an external knowledge source for relevant information and then provides the retrieved material to a language model so the model can generate answers grounded in that content (RAG pdf.pdf, page 2; 03_Generative_AI_and_RAG.pdf, page 1).",
+      "route": "search",
+      "contexts": [
+        "Retrieval-Augmented Generation (RAG)\n3. What is RAG?\nRetrieval-Augmented Generation combines information retrieval with text generation. Instead of relying only\non knowledge stored in a model during training, a RAG application first searches an external knowledge\nsource for relevant information. It then provides the retrieved information to an LLM so the model can\nproduce an answer grounded in that material.\n4. Main steps in a RAG pipeline\nStep 1 \u2014 Load documents: Read source files such as PDF documents and extract their text.\nStep 2 \u2014 Split text: Divide long documents into smaller sections called chunks. Chunking helps retrieval\nfind focused pieces of information.\nStep 3 \u2014 Create embeddings: Convert each text chunk into a numerical vector that represents its\nsemantic meaning.\nStep 4 \u2014 Store vectors: Save embeddings and their associated text and metadata in a vector database.\nStep 5 \u2014 Retrieve context: Convert a user's question into an embedding and search for similar document\nchunks.",
+        "Components and Test Questions\n5. Important components\nLangChain: A framework that helps developers connect language models, prompts, document loaders,\nretrievers, and other components.\nLangGraph: A framework for building workflows as graphs. A graph contains a state, nodes that perform\ntasks, and edges that determine the next step.\nChromaDB: A vector database that can store embeddings and support similarity search.\nFastAPI: A Python framework for creating APIs. It can provide endpoints for uploading documents, listing\nfiles, deleting files, and asking questions.\nStreamlit: A Python framework for building interactive web interfaces, useful for creating a simple PDF\nupload and chat application.\n6. Questions to test your chatbot\n1. What does RAG stand for?\n2. What are the six main steps in a RAG pipeline?\n3. What is the purpose of embeddings?\n4. Which component in this document is described as a vector database?\n5. What is the difference between LangChain and LangGraph?",
+        "Prompting\nA prompt is the instruction and context provided to a model. A useful prompt clearly states the task, gives relevant\ncontext, describes the desired format, and identifies constraints. For document question answering, a prompt can\ninstruct the model to use only supplied document excerpts and to say when the answer is not present.\nEmbeddings\nAn embedding is a numerical vector representing text or another data item. Texts with related meanings may have\nvectors that are close in an embedding space. Embeddings enable semantic search, where a system can find\nrelevant passages even when the question and passage use different words.\nWhat is RAG?\nRetrieval-Augmented Generation (RAG) combines information retrieval with text generation. Instead of relying only\non knowledge stored in model parameters, a RAG application retrieves relevant information from an external\ncollection and provides it to the LLM as context.",
+        "Sample Document: Artificial Intelligence and RAG\nPurpose of this document\nThis sample PDF is designed for testing a Multi-PDF Retrieval-Augmented Generation (RAG) chatbot. It\ncontains several pages of readable text, headings, and facts that can be extracted, split into chunks, stored\nin a vector database, and retrieved to answer questions.\n1. What is Artificial Intelligence?\nArtificial Intelligence (AI) is a field of computer science focused on creating systems that can perform tasks\nthat normally require human intelligence. Examples include understanding language, recognizing images,\nidentifying patterns, and making predictions. AI systems may use rules, machine learning models, or large\nlanguage models depending on the task.\n2. What is a Large Language Model?\nA Large Language Model (LLM) is a machine learning model trained on large collections of text. It can\ninterpret prompts and generate text, answer questions, summarize information, and assist with"
+      ],
+      "sources": [
+        {
+          "filename": "RAG pdf.pdf",
+          "page": 2
+        },
+        {
+          "filename": "RAG pdf.pdf",
+          "page": 3
+        },
+        {
+          "filename": "03_Generative_AI_and_RAG.pdf",
+          "page": 1
+        },
+        {
+          "filename": "RAG pdf.pdf",
+          "page": 1
+        }
+      ],
+      "latency_s": 9.97,
+      "context_recall": 1.0,
+      "faithfulness": 0.714,
+      "answer_relevancy": 0.849,
+      "context_precision": 1.0
+    },
+    {
+      "question": "What are the six main steps in a RAG pipeline?",
+      "reference": "1) Load documents and extract their text, 2) split the text into chunks, 3) create embeddings for each chunk, 4) store the vectors with their text and metadata in a vector database, 5) retrieve context by embedding the question and searching for similar chunks, 6) generate an answer by sending the question and retrieved context to the language model.",
+      "answer": "From the provided documents, the RAG pipeline steps are:\n\n1. Load documents \u2014 read source files and extract text. [RAG pdf.pdf, page 2]  \n2. Split text \u2014 divide long documents into smaller chunks. [RAG pdf.pdf, page 2]  \n3. Create embeddings \u2014 convert each chunk into a numerical semantic vector. [RAG pdf.pdf, page 2]  \n4. Store vectors \u2014 save embeddings with their text and metadata in a vector database. [RAG pdf.pdf, page 2]  \n5. Retrieve context \u2014 embed the user question and search for similar document chunks. [RAG pdf.pdf, page 2]  \n6. Send retrieved context and question to the LLM to generate the response (produce the answer). [03_Generative_AI_and_RAG.pdf, page 2]",
+      "route": "search",
+      "contexts": [
+        "Retrieval-Augmented Generation (RAG)\n3. What is RAG?\nRetrieval-Augmented Generation combines information retrieval with text generation. Instead of relying only\non knowledge stored in a model during training, a RAG application first searches an external knowledge\nsource for relevant information. It then provides the retrieved information to an LLM so the model can\nproduce an answer grounded in that material.\n4. Main steps in a RAG pipeline\nStep 1 \u2014 Load documents: Read source files such as PDF documents and extract their text.\nStep 2 \u2014 Split text: Divide long documents into smaller sections called chunks. Chunking helps retrieval\nfind focused pieces of information.\nStep 3 \u2014 Create embeddings: Convert each text chunk into a numerical vector that represents its\nsemantic meaning.\nStep 4 \u2014 Store vectors: Save embeddings and their associated text and metadata in a vector database.\nStep 5 \u2014 Retrieve context: Convert a user's question into an embedding and search for similar document\nchunks.",
+        "Sample document for Multi-PDF RAG Chatbot testing Page 2\nA basic RAG pipeline\nFirst, documents are loaded and their text is extracted. The text is split into smaller chunks, embeddings are created,\nand the vectors are stored in a vector database. When a user asks a question, the question is embedded and similar\nchunks are retrieved. The retrieved context and question are sent to the LLM, which generates a response.\nWhy chunk documents?\nChunking makes long documents easier to index and retrieve. Very large chunks may contain unrelated information,\nwhile very small chunks may lose context. Overlap between neighbouring chunks can preserve information that\ncrosses a chunk boundary. Chunk size and overlap should be tested for the document collection and task.\nVector databases and retrieval\nA vector database stores embeddings and associated metadata. Similarity search ranks stored vectors according to",
+        "missing information carefully.\nExample: a multi-PDF assistant\nA user uploads three research papers. The application extracts and chunks their text, stores embeddings, and lets\nthe user select one paper or search across all papers. When asked to compare two papers, the application can\nretrieve or provide content from both and ask the LLM to describe their methods, findings, and limitations. The\nanswer should distinguish what each paper actually states.\nKey takeaways\nGenerative AI creates content from prompts. RAG adds a retrieval step so an LLM can use external information.\nReliable RAG requires good document extraction, chunking, embeddings, retrieval, prompt design, and evaluation."
+      ],
+      "sources": [
+        {
+          "filename": "RAG pdf.pdf",
+          "page": 2
+        },
+        {
+          "filename": "03_Generative_AI_and_RAG.pdf",
+          "page": 2
+        }
+      ],
+      "latency_s": 10.43,
+      "faithfulness": 1.0,
+      "context_recall": 1.0,
+      "answer_relevancy": 0.877,
+      "context_precision": 1.0
+    },
+    {
+      "question": "What is the purpose of embeddings?",
+      "reference": "An embedding is a numerical vector that represents the semantic meaning of text. Texts with related meanings have vectors close together, which enables semantic search that finds relevant passages even when the question and passage use different words.",
+      "answer": "The purpose of embeddings is to represent text (or other data) as numerical vectors so that semantically related texts have nearby vectors, enabling semantic search and retrieval of relevant passages even when different words are used (03_Generative_AI_and_RAG.pdf, page 1). The vectors are stored (e.g., in a vector database) and used with similarity search to rank and retrieve relevant content (03_Generative_AI_and_RAG.pdf, page 2).",
+      "route": "search",
+      "contexts": [
+        "Prompting\nA prompt is the instruction and context provided to a model. A useful prompt clearly states the task, gives relevant\ncontext, describes the desired format, and identifies constraints. For document question answering, a prompt can\ninstruct the model to use only supplied document excerpts and to say when the answer is not present.\nEmbeddings\nAn embedding is a numerical vector representing text or another data item. Texts with related meanings may have\nvectors that are close in an embedding space. Embeddings enable semantic search, where a system can find\nrelevant passages even when the question and passage use different words.\nWhat is RAG?\nRetrieval-Augmented Generation (RAG) combines information retrieval with text generation. Instead of relying only\non knowledge stored in model parameters, a RAG application retrieves relevant information from an external\ncollection and provides it to the LLM as context.",
+        "Components and Test Questions\n5. Important components\nLangChain: A framework that helps developers connect language models, prompts, document loaders,\nretrievers, and other components.\nLangGraph: A framework for building workflows as graphs. A graph contains a state, nodes that perform\ntasks, and edges that determine the next step.\nChromaDB: A vector database that can store embeddings and support similarity search.\nFastAPI: A Python framework for creating APIs. It can provide endpoints for uploading documents, listing\nfiles, deleting files, and asking questions.\nStreamlit: A Python framework for building interactive web interfaces, useful for creating a simple PDF\nupload and chat application.\n6. Questions to test your chatbot\n1. What does RAG stand for?\n2. What are the six main steps in a RAG pipeline?\n3. What is the purpose of embeddings?\n4. Which component in this document is described as a vector database?\n5. What is the difference between LangChain and LangGraph?",
+        "Vector databases and retrieval\nA vector database stores embeddings and associated metadata. Similarity search ranks stored vectors according to\na distance or similarity measure. Metadata filters can restrict retrieval to a particular file, category, or document\nidentifier. Retrieval quality depends on the embedding model, chunking strategy, query, and search configuration.\nBenefits and limitations of RAG\nRAG can connect an LLM to private or frequently updated documents and can make answers easier to trace to\nsource material. However, retrieval may miss the right passage, retrieved context may be incomplete, and the LLM\nmay still misinterpret evidence. Systems should test retrieval quality, show sources where possible, and handle\nmissing information carefully.\nExample: a multi-PDF assistant\nA user uploads three research papers. The application extracts and chunks their text, stores embeddings, and lets"
+      ],
+      "sources": [
+        {
+          "filename": "03_Generative_AI_and_RAG.pdf",
+          "page": 1
+        },
+        {
+          "filename": "RAG pdf.pdf",
+          "page": 3
+        },
+        {
+          "filename": "03_Generative_AI_and_RAG.pdf",
+          "page": 2
+        }
+      ],
+      "latency_s": 13.87,
+      "faithfulness": 0.857,
+      "context_recall": 1.0,
+      "answer_relevancy": 0.821,
+      "context_precision": 1.0
+    },
+    {
+      "question": "Which component is described as a vector database?",
+      "reference": "ChromaDB is described as a vector database that can store embeddings and support similarity search.",
+      "answer": "ChromaDB is described as a vector database (RAG pdf.pdf, page 3).",
+      "route": "search",
+      "contexts": [
+        "Components and Test Questions\n5. Important components\nLangChain: A framework that helps developers connect language models, prompts, document loaders,\nretrievers, and other components.\nLangGraph: A framework for building workflows as graphs. A graph contains a state, nodes that perform\ntasks, and edges that determine the next step.\nChromaDB: A vector database that can store embeddings and support similarity search.\nFastAPI: A Python framework for creating APIs. It can provide endpoints for uploading documents, listing\nfiles, deleting files, and asking questions.\nStreamlit: A Python framework for building interactive web interfaces, useful for creating a simple PDF\nupload and chat application.\n6. Questions to test your chatbot\n1. What does RAG stand for?\n2. What are the six main steps in a RAG pipeline?\n3. What is the purpose of embeddings?\n4. Which component in this document is described as a vector database?\n5. What is the difference between LangChain and LangGraph?",
+        "Vector databases and retrieval\nA vector database stores embeddings and associated metadata. Similarity search ranks stored vectors according to\na distance or similarity measure. Metadata filters can restrict retrieval to a particular file, category, or document\nidentifier. Retrieval quality depends on the embedding model, chunking strategy, query, and search configuration.\nBenefits and limitations of RAG\nRAG can connect an LLM to private or frequently updated documents and can make answers easier to trace to\nsource material. However, retrieval may miss the right passage, retrieved context may be incomplete, and the LLM\nmay still misinterpret evidence. Systems should test retrieval quality, show sources where possible, and handle\nmissing information carefully.\nExample: a multi-PDF assistant\nA user uploads three research papers. The application extracts and chunks their text, stores embeddings, and lets",
+        "Sample document for Multi-PDF RAG Chatbot testing Page 2\nA basic RAG pipeline\nFirst, documents are loaded and their text is extracted. The text is split into smaller chunks, embeddings are created,\nand the vectors are stored in a vector database. When a user asks a question, the question is embedded and similar\nchunks are retrieved. The retrieved context and question are sent to the LLM, which generates a response.\nWhy chunk documents?\nChunking makes long documents easier to index and retrieve. Very large chunks may contain unrelated information,\nwhile very small chunks may lose context. Overlap between neighbouring chunks can preserve information that\ncrosses a chunk boundary. Chunk size and overlap should be tested for the document collection and task.\nVector databases and retrieval\nA vector database stores embeddings and associated metadata. Similarity search ranks stored vectors according to"
+      ],
+      "sources": [
+        {
+          "filename": "RAG pdf.pdf",
+          "page": 3
+        },
+        {
+          "filename": "03_Generative_AI_and_RAG.pdf",
+          "page": 2
+        }
+      ],
+      "latency_s": 7.39,
+      "faithfulness": 0.5,
+      "context_recall": 1.0,
+      "answer_relevancy": 0.396,
+      "context_precision": 0.833
+    },
+    {
+      "question": "What is the difference between LangChain and LangGraph?",
+      "reference": "LangChain is a framework that connects language models, prompts, document loaders, retrievers and other components. LangGraph is a framework for building workflows as graphs made of a state, nodes that perform tasks, and edges that decide the next step.",
+      "answer": "According to the uploaded PDF, LangChain is a framework for connecting language models, prompts, document loaders, retrievers, and other components, while LangGraph is a framework for building workflows as graphs where a graph has a state, nodes that perform tasks, and edges that determine the next step (RAG pdf.pdf, page 3).",
+      "route": "search",
+      "contexts": [
+        "Components and Test Questions\n5. Important components\nLangChain: A framework that helps developers connect language models, prompts, document loaders,\nretrievers, and other components.\nLangGraph: A framework for building workflows as graphs. A graph contains a state, nodes that perform\ntasks, and edges that determine the next step.\nChromaDB: A vector database that can store embeddings and support similarity search.\nFastAPI: A Python framework for creating APIs. It can provide endpoints for uploading documents, listing\nfiles, deleting files, and asking questions.\nStreamlit: A Python framework for building interactive web interfaces, useful for creating a simple PDF\nupload and chat application.\n6. Questions to test your chatbot\n1. What does RAG stand for?\n2. What are the six main steps in a RAG pipeline?\n3. What is the purpose of embeddings?\n4. Which component in this document is described as a vector database?\n5. What is the difference between LangChain and LangGraph?"
+      ],
+      "sources": [
+        {
+          "filename": "RAG pdf.pdf",
+          "page": 3
+        }
+      ],
+      "latency_s": 8.64,
+      "faithfulness": 0.833,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "answer_relevancy": 0.79
+    },
+    {
+      "question": "Why are documents split into chunks, and what is the trade-off in chunk size?",
+      "reference": "Chunking makes long documents easier to index and retrieve. Very large chunks may contain unrelated information, while very small chunks may lose context; overlap between neighbouring chunks preserves information across chunk boundaries, and chunk size and overlap should be tested for the collection and task.",
+      "answer": "Documents are split into chunks to make long texts easier to index and retrieve (so retrieval finds focused pieces of information). (See 03_Generative_AI_and_RAG.pdf, page 2; RAG pdf.pdf, page 2.)\n\nThe trade-off in chunk size:\n- Very large chunks can contain unrelated information, which hurts retrieval precision. (03_Generative_AI_and_RAG.pdf, page 2)\n- Very small chunks can lose context that\u2019s needed to understand or answer questions. (03_Generative_AI_and_RAG.pdf, page 2)\n- Overlap between neighboring chunks can help preserve information that crosses chunk boundaries, and chunk size/overlap should be tested for the collection and task. (03_Generative_AI_and_RAG.pdf, page 2)",
+      "route": "search",
+      "contexts": [
+        "Sample document for Multi-PDF RAG Chatbot testing Page 2\nA basic RAG pipeline\nFirst, documents are loaded and their text is extracted. The text is split into smaller chunks, embeddings are created,\nand the vectors are stored in a vector database. When a user asks a question, the question is embedded and similar\nchunks are retrieved. The retrieved context and question are sent to the LLM, which generates a response.\nWhy chunk documents?\nChunking makes long documents easier to index and retrieve. Very large chunks may contain unrelated information,\nwhile very small chunks may lose context. Overlap between neighbouring chunks can preserve information that\ncrosses a chunk boundary. Chunk size and overlap should be tested for the document collection and task.\nVector databases and retrieval\nA vector database stores embeddings and associated metadata. Similarity search ranks stored vectors according to",
+        "Retrieval-Augmented Generation (RAG)\n3. What is RAG?\nRetrieval-Augmented Generation combines information retrieval with text generation. Instead of relying only\non knowledge stored in a model during training, a RAG application first searches an external knowledge\nsource for relevant information. It then provides the retrieved information to an LLM so the model can\nproduce an answer grounded in that material.\n4. Main steps in a RAG pipeline\nStep 1 \u2014 Load documents: Read source files such as PDF documents and extract their text.\nStep 2 \u2014 Split text: Divide long documents into smaller sections called chunks. Chunking helps retrieval\nfind focused pieces of information.\nStep 3 \u2014 Create embeddings: Convert each text chunk into a numerical vector that represents its\nsemantic meaning.\nStep 4 \u2014 Store vectors: Save embeddings and their associated text and metadata in a vector database.\nStep 5 \u2014 Retrieve context: Convert a user's question into an embedding and search for similar document\nchunks."
+      ],
+      "sources": [
+        {
+          "filename": "03_Generative_AI_and_RAG.pdf",
+          "page": 2
+        },
+        {
+          "filename": "RAG pdf.pdf",
+          "page": 2
+        }
+      ],
+      "latency_s": 9.08,
+      "faithfulness": 0.667,
+      "context_recall": 1.0,
+      "context_precision": 1.0,
+      "answer_relevancy": 0.942
+    },
+    {
+      "question": "What are the limitations of RAG?",
+      "reference": "Retrieval may miss the right passage, the retrieved context may be incomplete, and the LLM may still misinterpret the evidence. Systems should test retrieval quality, show sources and handle missing information carefully.",
+      "answer": "Limitations of RAG (from the uploaded PDFs)\n\n- Retrieval may miss the right passage (the system can fail to retrieve the most relevant chunk) \u2014 [03_Generative_AI_and_RAG.pdf, page 2].  \n- Retrieved context may be incomplete (even when something relevant is found, the returned excerpts might not contain all needed information) \u2014 [03_Generative_AI_and_RAG.pdf, page 2].  \n- The LLM can still misinterpret or misapply retrieved evidence (even with retrieved context, the model may draw incorrect conclusions) \u2014 [03_Generative_AI_and_RAG.pdf, page 2].  \n- Overall reliability depends on upstream components (poor document extraction, chunking, embeddings, retrieval, or prompt design can reduce effectiveness) \u2014 [03_Generative_AI_and_RAG.pdf, page 2].  \n- Because of these limits, systems should test retrieval quality, show sources where possible, and handle missing information carefully \u2014 [03_Generative_AI_and_RAG.pdf, page 2].",
+      "route": "search",
+      "contexts": [
+        "Vector databases and retrieval\nA vector database stores embeddings and associated metadata. Similarity search ranks stored vectors according to\na distance or similarity measure. Metadata filters can restrict retrieval to a particular file, category, or document\nidentifier. Retrieval quality depends on the embedding model, chunking strategy, query, and search configuration.\nBenefits and limitations of RAG\nRAG can connect an LLM to private or frequently updated documents and can make answers easier to trace to\nsource material. However, retrieval may miss the right passage, retrieved context may be incomplete, and the LLM\nmay still misinterpret evidence. Systems should test retrieval quality, show sources where possible, and handle\nmissing information carefully.\nExample: a multi-PDF assistant\nA user uploads three research papers. The application extracts and chunks their text, stores embeddings, and lets",
+        "missing information carefully.\nExample: a multi-PDF assistant\nA user uploads three research papers. The application extracts and chunks their text, stores embeddings, and lets\nthe user select one paper or search across all papers. When asked to compare two papers, the application can\nretrieve or provide content from both and ask the LLM to describe their methods, findings, and limitations. The\nanswer should distinguish what each paper actually states.\nKey takeaways\nGenerative AI creates content from prompts. RAG adds a retrieval step so an LLM can use external information.\nReliable RAG requires good document extraction, chunking, embeddings, retrieval, prompt design, and evaluation.",
+        "Retrieval-Augmented Generation (RAG)\n3. What is RAG?\nRetrieval-Augmented Generation combines information retrieval with text generation. Instead of relying only\non knowledge stored in a model during training, a RAG application first searches an external knowledge\nsource for relevant information. It then provides the retrieved information to an LLM so the model can\nproduce an answer grounded in that material.\n4. Main steps in a RAG pipeline\nStep 1 \u2014 Load documents: Read source files such as PDF documents and extract their text.\nStep 2 \u2014 Split text: Divide long documents into smaller sections called chunks. Chunking helps retrieval\nfind focused pieces of information.\nStep 3 \u2014 Create embeddings: Convert each text chunk into a numerical vector that represents its\nsemantic meaning.\nStep 4 \u2014 Store vectors: Save embeddings and their associated text and metadata in a vector database.\nStep 5 \u2014 Retrieve context: Convert a user's question into an embedding and search for similar document\nchunks.",
+        "Prompting\nA prompt is the instruction and context provided to a model. A useful prompt clearly states the task, gives relevant\ncontext, describes the desired format, and identifies constraints. For document question answering, a prompt can\ninstruct the model to use only supplied document excerpts and to say when the answer is not present.\nEmbeddings\nAn embedding is a numerical vector representing text or another data item. Texts with related meanings may have\nvectors that are close in an embedding space. Embeddings enable semantic search, where a system can find\nrelevant passages even when the question and passage use different words.\nWhat is RAG?\nRetrieval-Augmented Generation (RAG) combines information retrieval with text generation. Instead of relying only\non knowledge stored in model parameters, a RAG application retrieves relevant information from an external\ncollection and provides it to the LLM as context."
+      ],
+      "sources": [
+        {
+          "filename": "03_Generative_AI_and_RAG.pdf",
+          "page": 2
+        },
+        {
+          "filename": "RAG pdf.pdf",
+          "page": 2
+        },
+        {
+          "filename": "03_Generative_AI_and_RAG.pdf",
+          "page": 1
+        }
+      ],
+      "latency_s": 9.07,
+      "context_recall": 1.0,
+      "answer_relevancy": 0.743,
+      "faithfulness": 0.938,
+      "context_precision": 1.0
+    },
+    {
+      "question": "What makes a useful prompt for document question answering?",
+      "reference": "A useful prompt clearly states the task, gives relevant context, describes the desired format and identifies constraints. For document question answering it can instruct the model to use only the supplied excerpts and to say when the answer is not present.",
+      "answer": "According to the uploaded PDFs, a useful prompt for document question answering should:\n- clearly state the task (what you want the model to do) [03_Generative_AI_and_RAG.pdf, page 1];\n- give relevant context (provide the document excerpts or background needed) [03_Generative_AI_and_RAG.pdf, page 1];\n- describe the desired format for the answer (e.g., summary, bullet points, citation) [03_Generative_AI_and_RAG.pdf, page 1];\n- identify constraints (limits, rules, or scope for the response) [03_Generative_AI_and_RAG.pdf, page 1];\n- for document QA specifically, instruct the model to use only the supplied document excerpts and to state when the answer is not present in those excerpts [03_Generative_AI_and_RAG.pdf, page 1].",
+      "route": "search",
+      "contexts": [
+        "Prompting\nA prompt is the instruction and context provided to a model. A useful prompt clearly states the task, gives relevant\ncontext, describes the desired format, and identifies constraints. For document question answering, a prompt can\ninstruct the model to use only supplied document excerpts and to say when the answer is not present.\nEmbeddings\nAn embedding is a numerical vector representing text or another data item. Texts with related meanings may have\nvectors that are close in an embedding space. Embeddings enable semantic search, where a system can find\nrelevant passages even when the question and passage use different words.\nWhat is RAG?\nRetrieval-Augmented Generation (RAG) combines information retrieval with text generation. Instead of relying only\non knowledge stored in model parameters, a RAG application retrieves relevant information from an external\ncollection and provides it to the LLM as context.",
+        "Sample document for Multi-PDF RAG Chatbot testing Page 1\nGenerative AI and Retrieval-Augmented Generation\nLarge language models, prompts, embeddings, and grounded answers\nGenerative AI\nGenerative Artificial Intelligence refers to models that create new content, including text, images, audio, and code. A\ntext-based generative model learns statistical patterns in language and uses those patterns to generate a\ncontinuation or response based on an input prompt.\nLarge Language Models\nA Large Language Model (LLM) is trained on large collections of text and represents language as tokens. During\ngeneration, it predicts likely next tokens based on the preceding context. LLMs can summarise, explain, translate,\nclassify, and draft text, but their outputs can contain incorrect statements.\nPrompting\nA prompt is the instruction and context provided to a model. A useful prompt clearly states the task, gives relevant",
+        "Step 5 \u2014 Retrieve context: Convert a user's question into an embedding and search for similar document\nchunks.\nStep 6 \u2014 Generate an answer: Send the question and retrieved context to the language model, which\nproduces a response based on the supplied information."
+      ],
+      "sources": [
+        {
+          "filename": "03_Generative_AI_and_RAG.pdf",
+          "page": 1
+        },
+        {
+          "filename": "RAG pdf.pdf",
+          "page": 2
+        }
+      ],
+      "latency_s": 9.02,
+      "faithfulness": 1.0,
+      "context_recall": 1.0,
+      "answer_relevancy": 0.879,
+      "context_precision": 1.0
+    }
+  ]
+}

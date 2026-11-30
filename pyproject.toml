@@ -40,6 +40,9 @@ pdf-rag-mcp = "pdf_rag.mcp_server:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "httpx>=0.27", "fpdf2>=2.8", "pillow>=10.1"]
+eval = [
+    "ragas>=0.3",
+]
 
 [tool.setuptools.packages.find]
 include = ["pdf_rag*"]
