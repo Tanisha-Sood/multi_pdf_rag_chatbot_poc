@@ -94,6 +94,7 @@ contextualize -> route --search----> retrieve -> grade --relevant--> generate
 - Routing, grading and rewriting run with `reasoning_effort="minimal"` to keep cost and latency low;
   only the final answer uses more reasoning. Every decision is returned as `agent_steps`
   and shown in the UI under **Agent steps**.
+- Answers stream token by token (`/chat/stream`), and agent steps appear live while it works.
 
 ## How retrieval works
 
@@ -119,6 +120,7 @@ contextualize -> route --search----> retrieve -> grade --relevant--> generate
 
 All routes except `/health` and `/auth/register|token` need `Authorization: Bearer <token>`.
 | POST | `/chat` | `{"question", "filename"?, "session_id"?}`; omit `session_id` to start a new chat |
+| POST | `/chat/stream` | Same body as `/chat`; Server-Sent Events: `session`, live `step` and `token` events, then `done` |
 | GET | `/chat/sessions` | Your saved chats |
 | GET | `/chat/sessions/{id}/messages` | Messages of one chat |
 | DELETE | `/chat/sessions/{id}` | Delete a chat |

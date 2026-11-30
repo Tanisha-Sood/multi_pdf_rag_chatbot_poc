@@ -145,3 +145,36 @@ def test_delete_session(indexed, fake_llm, agent):
 )
 def test_router_filename_matching(requested, expected):
     assert decisions._match_filenames(requested, ["report.pdf", "notes.pdf"]) == expected
+
+
+# ---------------------------------------------------------------- streaming
+
+
+def test_stream_emits_session_steps_tokens_then_done(indexed, fake_llm, agent):
+    from pdf_rag.services.chat import stream_answer
+
+    fake_llm(answers=["Streamed answer."])
+
+    events = list(stream_answer(indexed.id, "What is RAG?"))
+
+    kinds = [e["type"] for e in events]
+    assert kinds[0] == "session"
+    assert kinds[-1] == "done"
+    assert "step" in kinds
+    tokens = "".join(e["text"] for e in events if e["type"] == "token")
+    assert tokens == "Streamed answer."
+    done = events[-1]
+    assert done["answer"] == "Streamed answer."
+    assert done["sources"]
+    assert len(chat_history.get_messages(indexed.id, done["session_id"])) == 2
+
+
+def test_stream_sends_one_piece_answers_as_a_token(indexed, fake_llm, agent):
+    from pdf_rag.services.chat import stream_answer
+
+    agent.keep_all = False
+    fake_llm()
+
+    events = list(stream_answer(indexed.id, "Unrelated question"))
+
+    assert [e["text"] for e in events if e["type"] == "token"] == [NO_CONTEXT_ANSWER]

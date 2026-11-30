@@ -114,3 +114,35 @@ def test_compare_requires_two_files(auth_client):
 def test_compare_same_file(auth_client):
     response = auth_client.post("/compare", json={"filenames": ["a.pdf", "a.pdf"]})
     assert response.status_code == 400
+
+
+def test_chat_stream_sse(auth_client, sample_pdf_bytes, monkeypatch):
+    import json
+
+    from langchain_core.language_models.fake_chat_models import FakeListChatModel
+
+    from pdf_rag.agent import decisions
+    from pdf_rag.core import llm
+
+    auth_client.post("/documents", files={"file": ("doc.pdf", sample_pdf_bytes, "application/pdf")})
+    monkeypatch.setattr(llm, "get_llm", lambda: FakeListChatModel(responses=["Hello there"]))
+    monkeypatch.setattr(decisions, "route", lambda *a: decisions.Route(action="search"))
+    monkeypatch.setattr(decisions, "grade", lambda q, docs: docs)
+
+    with auth_client.stream("POST", "/chat/stream", json={"question": "What is RAG?"}) as response:
+        assert response.headers["content-type"].startswith("text/event-stream")
+        events = [json.loads(line[6:]) for line in response.iter_lines() if line.startswith("data: ")]
+
+    assert events[0]["type"] == "session"
+    assert events[-1]["type"] == "done"
+    assert "".join(e["text"] for e in events if e["type"] == "token") == "Hello there"
+
+
+def test_chat_stream_reports_errors_as_events(auth_client):
+    import json
+    import uuid
+
+    body = {"question": "hi", "session_id": str(uuid.uuid4())}
+    with auth_client.stream("POST", "/chat/stream", json=body) as response:
+        events = [json.loads(line[6:]) for line in response.iter_lines() if line.startswith("data: ")]
+    assert events == [{"type": "error", "detail": "Chat session not found."}]

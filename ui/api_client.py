@@ -1,5 +1,6 @@
 """Thin HTTP client the Streamlit UI uses to talk to the FastAPI backend."""
 
+import json
 from urllib.parse import quote
 
 import httpx
@@ -66,6 +67,20 @@ class ApiClient:
     def chat(self, question: str, filename: str | None, session_id: str | None) -> dict:
         payload = {"question": question, "filename": filename, "session_id": session_id}
         return self._request("POST", "/chat", json=payload)
+
+    def chat_stream(self, question: str, filename: str | None, session_id: str | None):
+        """Yield server-sent events from /chat/stream as dicts."""
+        payload = {"question": question, "filename": filename, "session_id": session_id}
+        try:
+            with self._http.stream("POST", "/chat/stream", json=payload) as response:
+                if not response.is_success:
+                    response.read()
+                    _raise_for_status(response)
+                for line in response.iter_lines():
+                    if line.startswith("data: "):
+                        yield json.loads(line[len("data: "):])
+        except httpx.ConnectError as error:
+            raise ApiError(503, f"Cannot reach the API at {self._http.base_url}. Is it running?") from error
 
     def list_sessions(self) -> list[dict]:
         return self._request("GET", "/chat/sessions")

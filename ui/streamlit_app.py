@@ -255,6 +255,31 @@ def render_sources(sources: list[dict]):
             st.caption(f"{source['filename']}{page}")
 
 
+def stream_reply(question: str, filename: str | None) -> dict | None:
+    """Show agent steps live in a status box and the answer token by token."""
+    events = api().chat_stream(question, filename, st.session_state.session_id)
+    status = st.status("Agent is thinking...", expanded=True)
+    final: dict = {}
+
+    def tokens():
+        for event in events:
+            kind = event["type"]
+            if kind == "session":
+                st.session_state.session_id = event["session_id"]
+            elif kind == "step":
+                status.markdown(f"- {event['text']}")
+            elif kind == "token":
+                yield event["text"]
+            elif kind == "done":
+                final.update(event)
+            elif kind == "error":
+                raise ApiError(500, event["detail"])
+
+    st.write_stream(tokens())
+    status.update(label="🧠 Agent steps", state="complete", expanded=False)
+    return final or None
+
+
 def render_chat(pdf_names: list[str]):
     st.header("Chat with Your PDFs")
     selected_filename = None
@@ -282,11 +307,10 @@ def render_chat(pdf_names: list[str]):
     )
     if question:
         st.session_state.messages.append({"role": "user", "content": question})
-        with st.spinner("Agent is thinking..."):
-            result = call(
-                lambda: api().chat(question, selected_filename, st.session_state.session_id),
-                "Could not generate an answer",
-            )
+        with st.chat_message("user"):
+            st.markdown(question)
+        with st.chat_message("assistant"):
+            result = call(lambda: stream_reply(question, selected_filename), "Could not generate an answer")
         if result:
             st.session_state.session_id = result["session_id"]
             st.session_state.messages.append({
