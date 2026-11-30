@@ -196,11 +196,11 @@ def render_sidebar(documents: list[dict]):
             st.write(document["filename"])
             st.caption(f"Size: {document['size_kb']} KB{status}")
 
-        if any(not d["indexed"] for d in documents):
-            if st.button("Index missing PDFs", width="stretch"):
-                with st.spinner("Indexing..."):
-                    call(lambda: api().reindex(), "Indexing failed")
-                st.rerun()
+        has_unindexed = any(not d["indexed"] for d in documents)
+        if has_unindexed and st.button("Index missing PDFs", width="stretch"):
+            with st.spinner("Indexing..."):
+                call(lambda: api().reindex(), "Indexing failed")
+            st.rerun()
 
         st.divider()
         st.subheader("🗑️ Delete PDF")
@@ -226,7 +226,7 @@ def render_sidebar(documents: list[dict]):
 
 
 def render_feature_buttons():
-    for column, (feature, icon) in zip(st.columns(len(FEATURES)), FEATURES.items()):
+    for column, (feature, icon) in zip(st.columns(len(FEATURES)), FEATURES.items(), strict=True):
         is_active = st.session_state.active_feature == feature
         if column.button(
             f"{icon} {feature}",

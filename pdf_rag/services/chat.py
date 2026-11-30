@@ -87,10 +87,10 @@ def stream_answer(
     for mode, payload in _within_usage_context(agent_events, user_id, "chat"):
         if mode == "messages":
             chunk, metadata = payload
-            if metadata.get("langgraph_node") in ANSWER_NODES and isinstance(chunk.content, str):
-                if chunk.content:
-                    streamed_tokens = True
-                    yield {"type": "token", "text": chunk.content}
+            is_answer = metadata.get("langgraph_node") in ANSWER_NODES
+            if is_answer and isinstance(chunk.content, str) and chunk.content:
+                streamed_tokens = True
+                yield {"type": "token", "text": chunk.content}
             continue
 
         for update in payload.values():

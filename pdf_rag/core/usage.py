@@ -46,7 +46,10 @@ class UsageContext:
     operation: str
 
 
-_current: ContextVar[UsageContext] = ContextVar("usage_context", default=UsageContext(None, "other"))
+# UsageContext is a frozen dataclass, so sharing it as the default is safe.
+_current: ContextVar[UsageContext] = ContextVar(
+    "usage_context", default=UsageContext(None, "other")  # noqa: B039
+)
 
 
 @contextmanager

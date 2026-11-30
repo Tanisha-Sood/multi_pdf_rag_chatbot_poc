@@ -31,7 +31,7 @@ class DailyFolderFileHandler(logging.Handler):
                         self._stream.close()
                     folder = self.log_dir / today.isoformat()
                     folder.mkdir(parents=True, exist_ok=True)
-                    self._stream = open(folder / self.filename, "a", encoding="utf-8")
+                    self._stream = open(folder / self.filename, "a", encoding="utf-8")  # noqa: SIM115 (kept open until close())
                     self._day = today
         return self._stream
 

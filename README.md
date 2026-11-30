@@ -1,5 +1,7 @@
 # Multi-PDF RAG Chatbot
 
+[![CI](https://github.com/Tanisha-Sood/multi_pdf_rag_chatbot_poc/actions/workflows/ci.yml/badge.svg)](https://github.com/Tanisha-Sood/multi_pdf_rag_chatbot_poc/actions/workflows/ci.yml)
+
 Upload PDFs, then **chat** with them (answers cite file and page), **summarize** them, or **compare** two of them side by side.
 Each user has their own account, private document library and saved chat history; follow-up
 questions ("what about its cost?") are understood in the context of the conversation.
@@ -194,6 +196,17 @@ For HTTP clients: `PDF_RAG_USER_EMAIL=you@example.com pdf-rag-mcp --http` serves
 3. **Fusion**: the two ranked lists are merged with Reciprocal Rank Fusion.
 4. **Reranking**: a local FlashRank cross-encoder (`ms-marco-MiniLM-L-12-v2`, ~22 MB, CPU only,
    no API cost) rescores the top candidates and keeps the best `TOP_K`.
+
+## CI/CD
+
+GitHub Actions (`.github/workflows/`):
+
+- **CI** on every push and pull request: Ruff lint, the full pytest suite against a real
+  Postgres + pgvector service with Tesseract installed, and Docker builds of both images.
+- **Publish** after CI passes on `main`: builds and pushes `ghcr.io/tanisha-sood/multi_pdf_rag_chatbot_poc-api`
+  and `-ui` (tags `latest` and the commit SHA) to GitHub Container Registry.
+
+Run the same checks locally with `uv run ruff check .` and `uv run pytest`.
 
 ## API
 

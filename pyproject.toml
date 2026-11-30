@@ -39,7 +39,7 @@ dependencies = [
 pdf-rag-mcp = "pdf_rag.mcp_server:main"
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "httpx>=0.27", "fpdf2>=2.8", "pillow>=10.1"]
+dev = ["pytest>=8", "httpx>=0.27", "fpdf2>=2.8", "pillow>=10.1", "ruff>=0.8"]
 eval = [
     "ragas>=0.3",
 ]
@@ -49,6 +49,18 @@ include = ["pdf_rag*"]
 
 [tool.setuptools.package-data]
 "pdf_rag.db.migrations" = ["script.py.mako"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["_old_version", "venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["B008"]  # FastAPI's File(...) / Depends(...) defaults
+
+[tool.ruff.lint.isort]
+known-first-party = ["pdf_rag"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -60,4 +72,5 @@ dev = [
     "httpx>=0.27",
     "fpdf2>=2.8",
     "pillow>=10.1",
+    "ruff>=0.8",
 ]
