@@ -240,12 +240,19 @@ def render_feature_buttons():
     st.divider()
 
 
+def render_agent_steps(steps: list[str]):
+    if steps:
+        with st.expander("🧠 Agent steps"):
+            for step in steps:
+                st.markdown(f"- {step}")
+
+
 def render_sources(sources: list[dict]):
     if sources:
         st.markdown("**Sources**")
         for source in sources:
-            page = source["page"] if source["page"] is not None else "?"
-            st.caption(f"{source['filename']} — Page {page}")
+            page = f" — Page {source['page']}" if source["page"] is not None else ""
+            st.caption(f"{source['filename']}{page}")
 
 
 def render_chat(pdf_names: list[str]):
@@ -268,13 +275,14 @@ def render_chat(pdf_names: list[str]):
             st.markdown(message["content"])
             if message["role"] == "assistant":
                 render_sources(message.get("sources", []))
+                render_agent_steps(message.get("agent_steps", []))
 
     question = st.chat_input(
         "Ask a question about the selected PDF or all PDFs...", disabled=not pdf_names
     )
     if question:
         st.session_state.messages.append({"role": "user", "content": question})
-        with st.spinner("Searching PDFs and generating answer..."):
+        with st.spinner("Agent is thinking..."):
             result = call(
                 lambda: api().chat(question, selected_filename, st.session_state.session_id),
                 "Could not generate an answer",
@@ -285,6 +293,7 @@ def render_chat(pdf_names: list[str]):
                 "role": "assistant",
                 "content": result["answer"],
                 "sources": result["sources"],
+                "agent_steps": result["agent_steps"],
             })
             add_history("Asked a question in Chat with PDFs", question)
             st.rerun()

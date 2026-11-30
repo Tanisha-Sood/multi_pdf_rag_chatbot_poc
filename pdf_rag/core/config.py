@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     # GPT-5 / o-series models reject any temperature other than the default,
     # so it is only sent when explicitly configured.
     openai_temperature: float | None = None
+    # Reasoning effort (GPT-5 / o-series only): "minimal" | "low" | "medium" | "high".
+    answer_reasoning_effort: str | None = "low"
+    fast_reasoning_effort: str | None = "minimal"
+    max_agent_retries: int = 1
 
     database_url: str = "postgresql+psycopg://rag:rag@localhost:5432/rag"
 

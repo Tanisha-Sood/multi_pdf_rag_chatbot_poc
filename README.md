@@ -14,7 +14,8 @@ pdf_rag/                 Python package (all backend logic)
 ├── ingestion/           PDF text extraction and chunking
 ├── db/                  SQLAlchemy models, Alembic migrations
 ├── retrieval/           search over pgvector
-├── services/            auth, documents, chat (LangGraph), summarizer, comparator
+├── agent/               LangGraph agent: router, grader, query rewriter
+├── services/            auth, documents, chat sessions, summarizer, comparator
 ├── api/                 FastAPI app, routes (auth, documents, chat), JWT dependency
 ├── prompts.py
 └── utils.py             safe filename handling
@@ -72,6 +73,27 @@ Logs are written to `logs/<YYYY-MM-DD>/application.log` and `error.log`.
 
 Uploaded files live in `data/uploads/<user-id>/`. If a user's PDFs are on disk but not in the
 database, click **Index missing PDFs** in the sidebar (or call `POST /documents/reindex`).
+
+## How the chat agent works
+
+The chat is a LangGraph agent rather than a fixed pipeline:
+
+```
+contextualize -> route --search----> retrieve -> grade --relevant--> generate
+                      |                  ^          |
+                      |                  +-rewrite<-+  (nothing relevant: retry once)
+                      +--summarize--> map-reduce summary of one PDF
+                      +--compare----> side-by-side comparison of two PDFs
+                      +--general----> greetings / "which PDFs do I have?"
+```
+
+- **contextualize** rewrites follow-ups into standalone questions using the chat history.
+- **route** picks an action with structured output and resolves the PDF names it mentions.
+- **grade** drops retrieved excerpts that do not help answer the question; if none are left,
+  **rewrite** reformulates the query and searches again.
+- Routing, grading and rewriting run with `reasoning_effort="minimal"` to keep cost and latency low;
+  only the final answer uses more reasoning. Every decision is returned as `agent_steps`
+  and shown in the UI under **Agent steps**.
 
 ## How retrieval works
 

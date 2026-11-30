@@ -77,3 +77,59 @@ COMPARISON_PROMPT = ChatPromptTemplate.from_messages([
         "PDF 2: {filename_2}\n\nContent of PDF 2:\n{content_2}",
     ),
 ])
+
+
+# ---------------------------------------------------------------- agent
+
+ROUTER_PROMPT = ChatPromptTemplate.from_messages([
+    (
+        "system",
+        "You route requests for a PDF assistant. The user's PDFs are:\n{documents}\n"
+        "{scope}\n\n"
+        "Choose one action:\n"
+        "- search: a question that should be answered from passages in the PDFs "
+        "(this is the default for factual questions).\n"
+        "- summarize: the user explicitly wants a summary / overview of a whole PDF.\n"
+        "- compare: the user explicitly wants two PDFs compared.\n"
+        "- general: greetings, thanks, questions about you, or about which PDFs exist; "
+        "no document content is needed.\n"
+        "For summarize and compare, put the exact filenames from the list in `filenames` "
+        "(one for summarize, two for compare).",
+    ),
+    ("human", "{question}"),
+])
+
+
+GRADER_PROMPT = ChatPromptTemplate.from_messages([
+    (
+        "system",
+        "You judge which retrieved excerpts help answer a question. Return the numbers "
+        "of excerpts that contain information relevant to the question. Be inclusive: "
+        "partial relevance counts. Return an empty list if none are relevant.",
+    ),
+    ("human", "Question: {question}\n\nExcerpts:\n{excerpts}"),
+])
+
+
+REWRITE_PROMPT = ChatPromptTemplate.from_messages([
+    (
+        "system",
+        "A search over the user's PDFs found nothing relevant for the query below. "
+        "Rewrite it to improve recall: use likely synonyms and key terms, drop filler "
+        "words. Reply with the new query only.",
+    ),
+    ("human", "{question}"),
+])
+
+
+GENERAL_PROMPT = ChatPromptTemplate.from_messages([
+    (
+        "system",
+        "You are the assistant of a multi-PDF chatbot that can answer questions about "
+        "the user's PDFs, summarize a PDF and compare two PDFs. The user's PDFs are:\n"
+        "{documents}\nReply briefly and helpfully. Do not answer factual questions from "
+        "general knowledge; suggest asking about the PDFs instead.",
+    ),
+    MessagesPlaceholder("history"),
+    ("human", "{question}"),
+])

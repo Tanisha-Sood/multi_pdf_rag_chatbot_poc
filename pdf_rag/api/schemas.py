@@ -19,7 +19,9 @@ class ChatResponse(BaseModel):
     session_id: uuid.UUID
     answer: str
     sources: list[Source]
+    route: str = Field(description="Action the agent chose: search, summarize, compare or general")
     search_query: str
+    agent_steps: list[str]
     retrieved_contexts: list[str]
 
 

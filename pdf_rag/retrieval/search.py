@@ -91,7 +91,7 @@ def _get_ranker():
     settings = get_settings()
     cache_dir = settings.data_dir / "models"
     cache_dir.mkdir(parents=True, exist_ok=True)
-    return Ranker(model_name=settings.reranker_model, cache_dir=str(cache_dir))
+    return Ranker(model_name=settings.reranker_model, cache_dir=str(cache_dir), log_level="WARNING")
 
 
 def rerank(query: str, docs: list[LCDocument], k: int) -> list[LCDocument]:
