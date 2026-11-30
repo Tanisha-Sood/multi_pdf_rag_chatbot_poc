@@ -17,6 +17,7 @@ pdf_rag/                 Python package (all backend logic)
 ├── agent/               LangGraph agent: router, grader, query rewriter
 ├── services/            auth, documents, chat sessions, summarizer, comparator
 ├── api/                 FastAPI app, routes (auth, documents, chat), JWT dependency
+├── mcp_server.py        MCP tools for Claude Desktop / Cursor
 ├── prompts.py
 └── utils.py             safe filename handling
 ui/                      Streamlit front end + HTTP client for the API
@@ -120,6 +121,34 @@ Normal text pages skip OCR. The document list shows how many pages needed OCR.
 - Local: `brew install tesseract` (macOS) or `apt install tesseract-ocr` (Debian/Ubuntu).
   Without it, text PDFs work normally and scanned PDFs are rejected with a clear message.
 - Other languages: install the language pack and set e.g. `OCR_LANGUAGES=eng+hin`.
+
+## MCP server
+
+`pdf-rag-mcp` exposes one account's PDF library as [Model Context Protocol](https://modelcontextprotocol.io)
+tools, so Claude Desktop, Cursor or any MCP client can search and cite your PDFs:
+
+| Tool | What it does |
+|---|---|
+| `list_documents` | Your PDFs with page / chunk counts |
+| `search_documents(query, filename?, k?)` | Hybrid search + rerank; excerpts with filename and page |
+| `ask(question, filename?)` | The app's agent: answer, sources, agent steps |
+| `summarize_document(filename)` | Whole-PDF summary |
+| `compare_documents(filename_1, filename_2)` | Side-by-side comparison |
+
+Claude Desktop (`claude_desktop_config.json`), with the database running:
+
+```json
+{
+  "mcpServers": {
+    "pdf-rag": {
+      "command": "/absolute/path/to/project/.venv/bin/pdf-rag-mcp",
+      "env": { "PDF_RAG_USER_EMAIL": "you@example.com" }
+    }
+  }
+}
+```
+
+For HTTP clients: `PDF_RAG_USER_EMAIL=you@example.com pdf-rag-mcp --http` serves `http://127.0.0.1:8765/mcp`.
 
 ## Observability and cost control
 
