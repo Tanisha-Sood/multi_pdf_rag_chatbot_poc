@@ -24,21 +24,38 @@ logs/                    application.log, error.log
 
 ## Setup
 
+Dependencies are declared once, in `pyproject.toml` (`uv.lock` pins exact versions).
+`requirements.txt` only points pip at that file, so both tools install the same thing.
+
+**With uv (recommended)**
+
+```bash
+uv sync                                # creates .venv and installs everything
+cp .env.example .env                   # then put your OPENAI_API_KEY in .env
+uv run python scripts/check_openai.py  # confirms the key works
+```
+
+**With pip**
+
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt    # installs the package in editable mode + dev tools
-cp .env.example .env               # then put your OPENAI_API_KEY in .env
-python scripts/check_openai.py     # confirms the key works
+source .venv/bin/activate              # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env
+python scripts/check_openai.py
 ```
 
 ## Run
+
+Prefix each command with `uv run` when using uv, or activate `.venv` first when using pip.
 
 ```bash
 streamlit run ui/streamlit_app.py            # UI at http://localhost:8501
 uvicorn pdf_rag.api.main:app --reload        # API docs at http://localhost:8000/docs
 pytest                                       # tests
 ```
+
+Logs are written to `logs/<YYYY-MM-DD>/application.log` and `error.log`.
 
 If PDFs exist in `data/uploads/` but are not in the vector store (for example after changing
 the embedding model), run `python scripts/reindex.py` or click **Index missing PDFs** in the sidebar.
