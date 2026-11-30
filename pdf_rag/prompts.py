@@ -1,4 +1,17 @@
-from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+
+CONTEXTUALIZE_PROMPT = ChatPromptTemplate.from_messages([
+    (
+        "system",
+        "Given the conversation so far and a follow-up message, rewrite the follow-up "
+        "as a standalone question that can be understood without the conversation "
+        "(resolve pronouns such as 'it' or 'they'). Do not answer it. If it is "
+        "already standalone, return it unchanged. Reply with the question only.",
+    ),
+    MessagesPlaceholder("history"),
+    ("human", "Follow-up: {question}"),
+])
+
 
 QA_PROMPT = ChatPromptTemplate.from_messages([
     (
@@ -12,6 +25,7 @@ QA_PROMPT = ChatPromptTemplate.from_messages([
         "filename and page when you use an excerpt.\n\n"
         "Context:\n{context}",
     ),
+    MessagesPlaceholder("history"),
     ("human", "{question}"),
 ])
 

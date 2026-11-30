@@ -36,7 +36,7 @@ class ApiClient:
         except httpx.ConnectError as error:
             raise ApiError(503, f"Cannot reach the API at {self._http.base_url}. Is it running?") from error
         _raise_for_status(response)
-        return response.json()
+        return response.json() if response.content else None
 
     # auth
     def register(self, email: str, password: str) -> dict:
@@ -63,8 +63,18 @@ class ApiClient:
         return self._request("DELETE", f"/documents/{quote(filename, safe='')}")
 
     # features
-    def chat(self, question: str, filename: str | None) -> dict:
-        return self._request("POST", "/chat", json={"question": question, "filename": filename})
+    def chat(self, question: str, filename: str | None, session_id: str | None) -> dict:
+        payload = {"question": question, "filename": filename, "session_id": session_id}
+        return self._request("POST", "/chat", json=payload)
+
+    def list_sessions(self) -> list[dict]:
+        return self._request("GET", "/chat/sessions")
+
+    def get_messages(self, session_id: str) -> list[dict]:
+        return self._request("GET", f"/chat/sessions/{session_id}/messages")
+
+    def delete_session(self, session_id: str) -> None:
+        self._request("DELETE", f"/chat/sessions/{session_id}")
 
     def summarize(self, filenames: list[str]) -> dict[str, str]:
         return self._request("POST", "/summarize", json={"filenames": filenames})["summaries"]

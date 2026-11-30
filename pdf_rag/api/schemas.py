@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, Field
 
@@ -6,6 +7,7 @@ from pydantic import BaseModel, EmailStr, Field
 class ChatRequest(BaseModel):
     question: str = Field(..., min_length=1, description="Question about the uploaded PDFs")
     filename: str | None = Field(None, description="Restrict the search to one PDF")
+    session_id: uuid.UUID | None = Field(None, description="Continue this chat; omit to start a new one")
 
 
 class Source(BaseModel):
@@ -14,9 +16,24 @@ class Source(BaseModel):
 
 
 class ChatResponse(BaseModel):
+    session_id: uuid.UUID
     answer: str
     sources: list[Source]
+    search_query: str
     retrieved_contexts: list[str]
+
+
+class ChatSessionInfo(BaseModel):
+    id: uuid.UUID
+    title: str
+    updated_at: datetime
+
+
+class ChatMessageInfo(BaseModel):
+    role: str
+    content: str
+    sources: list[Source]
+    created_at: datetime
 
 
 class DocumentInfo(BaseModel):

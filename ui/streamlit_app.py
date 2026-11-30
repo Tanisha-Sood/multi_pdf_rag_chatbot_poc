@@ -28,6 +28,7 @@ STATE_DEFAULTS = {
     "email": None,
     "active_feature": None,
     "messages": [],
+    "session_id": None,
     "comparison": None,
     "summaries": {},
     "history": [],
@@ -62,7 +63,43 @@ def call(action, error_prefix: str):
         return None
 
 
+def start_new_chat():
+    st.session_state.session_id = None
+    st.session_state.messages = []
+
+
+def open_chat(session_id: str):
+    messages = call(lambda: api().get_messages(session_id), "Could not load chat")
+    if messages is not None:
+        st.session_state.session_id = session_id
+        st.session_state.messages = messages
+
+
+def render_chat_sessions():
+    st.subheader("💬 Chats")
+    if st.button("➕ New chat", width="stretch"):
+        start_new_chat()
+        st.rerun()
+    sessions = call(lambda: api().list_sessions(), "Could not load chats") or []
+    for chat in sessions[:15]:
+        is_open = chat["id"] == st.session_state.session_id
+        title_col, delete_col = st.columns([5, 1])
+        if title_col.button(
+            chat["title"], key=f"chat_{chat['id']}", width="stretch",
+            type="primary" if is_open else "tertiary",
+        ):
+            open_chat(chat["id"])
+            st.rerun()
+        if delete_col.button("✕", key=f"del_{chat['id']}", help="Delete chat"):
+            call(lambda c=chat: api().delete_session(c["id"]), "Could not delete chat")
+            if is_open:
+                start_new_chat()
+            st.rerun()
+    st.divider()
+
+
 def reset_results():
+    st.session_state.session_id = None
     st.session_state.messages = []
     st.session_state.summaries = {}
     st.session_state.comparison = None
@@ -123,6 +160,9 @@ def render_sidebar(documents: list[dict]):
         if st.button("Log out", width="stretch"):
             logout()
             st.rerun()
+
+        if st.session_state.active_feature == CHAT:
+            render_chat_sessions()
 
         st.header("📁 Document Management")
         uploaded_files = st.file_uploader(
@@ -235,8 +275,12 @@ def render_chat(pdf_names: list[str]):
     if question:
         st.session_state.messages.append({"role": "user", "content": question})
         with st.spinner("Searching PDFs and generating answer..."):
-            result = call(lambda: api().chat(question, selected_filename), "Could not generate an answer")
+            result = call(
+                lambda: api().chat(question, selected_filename, st.session_state.session_id),
+                "Could not generate an answer",
+            )
         if result:
+            st.session_state.session_id = result["session_id"]
             st.session_state.messages.append({
                 "role": "assistant",
                 "content": result["answer"],
@@ -245,8 +289,8 @@ def render_chat(pdf_names: list[str]):
             add_history("Asked a question in Chat with PDFs", question)
             st.rerun()
 
-    if st.session_state.messages and st.button("Clear Chat"):
-        st.session_state.messages = []
+    if st.session_state.messages and st.button("New Chat"):
+        start_new_chat()
         st.rerun()
 
 

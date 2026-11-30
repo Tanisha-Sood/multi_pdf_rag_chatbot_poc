@@ -1,7 +1,8 @@
 # Multi-PDF RAG Chatbot
 
 Upload PDFs, then **chat** with them (answers cite file and page), **summarize** them, or **compare** two of them side by side.
-Each user has their own account and their own private document library.
+Each user has their own account, private document library and saved chat history; follow-up
+questions ("what about its cost?") are understood in the context of the conversation.
 
 Built with OpenAI (`gpt-5-mini`, `text-embedding-3-small`), LangGraph, PostgreSQL + pgvector, FastAPI and Streamlit.
 
@@ -95,6 +96,9 @@ database, click **Index missing PDFs** in the sidebar (or call `POST /documents/
 | DELETE | `/documents/{filename}` | Delete a PDF and its vectors |
 
 All routes except `/health` and `/auth/register|token` need `Authorization: Bearer <token>`.
-| POST | `/chat` | `{"question": "...", "filename": null}` |
+| POST | `/chat` | `{"question", "filename"?, "session_id"?}`; omit `session_id` to start a new chat |
+| GET | `/chat/sessions` | Your saved chats |
+| GET | `/chat/sessions/{id}/messages` | Messages of one chat |
+| DELETE | `/chat/sessions/{id}` | Delete a chat |
 | POST | `/summarize` | `{"filenames": ["a.pdf"]}` |
 | POST | `/compare` | `{"filenames": ["a.pdf", "b.pdf"]}` |
