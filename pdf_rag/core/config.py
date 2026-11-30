@@ -47,6 +47,12 @@ class Settings(BaseSettings):
     reranker: Literal["flashrank", "none"] = "flashrank"
     reranker_model: str = "ms-marco-MiniLM-L-12-v2"
 
+    # OCR for scanned pages (Tesseract, free). Pages with fewer extracted characters get OCR'd.
+    ocr_enabled: bool = True
+    ocr_min_chars: int = 25
+    ocr_languages: str = "eng"  # e.g. "eng+hin" if the language pack is installed
+    tesseract_cmd: str = "tesseract"
+
     summary_batch_chars: int = 8000
     # Roughly 30k tokens per document; keeps a comparison inside the context window.
     max_compare_chars_per_pdf: int = 120_000

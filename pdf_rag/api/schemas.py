@@ -44,6 +44,7 @@ class DocumentInfo(BaseModel):
     indexed: bool
     total_pages: int | None
     total_chunks: int
+    ocr_pages: int
 
 
 class UploadResponse(BaseModel):

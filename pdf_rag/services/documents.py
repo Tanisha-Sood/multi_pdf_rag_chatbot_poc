@@ -43,6 +43,7 @@ def _index_file(user_id: uuid.UUID, path: Path) -> IngestResult:
             filename=path.name,
             size_bytes=path.stat().st_size,
             total_pages=len(pages),
+            ocr_pages=sum(1 for p in pages if p.metadata.get("ocr")),
         )
         document.chunks = [
             Chunk(
@@ -95,22 +96,23 @@ def ingest_pdf(user_id: uuid.UUID, filename: str, data: bytes) -> IngestResult:
 def list_documents(user_id: uuid.UUID) -> list[dict]:
     with session_scope() as session:
         rows = session.execute(
-            select(Document.filename, Document.total_pages, func.count(Chunk.id))
+            select(Document.filename, Document.total_pages, Document.ocr_pages, func.count(Chunk.id))
             .outerjoin(Chunk)
             .where(Document.user_id == user_id)
             .group_by(Document.id)
         ).all()
-    indexed = {name: (pages, chunks) for name, pages, chunks in rows}
+    indexed = {name: (pages, ocr_pages, chunks) for name, pages, ocr_pages, chunks in rows}
 
     documents = []
     for path in sorted(user_upload_dir(user_id).glob("*.pdf")):
-        pages, chunks = indexed.get(path.name, (None, 0))
+        pages, ocr_pages, chunks = indexed.get(path.name, (None, 0, 0))
         documents.append({
             "filename": path.name,
             "size_kb": round(path.stat().st_size / 1024, 2),
             "indexed": path.name in indexed,
             "total_pages": pages,
             "total_chunks": chunks,
+            "ocr_pages": ocr_pages,
         })
     return documents
 

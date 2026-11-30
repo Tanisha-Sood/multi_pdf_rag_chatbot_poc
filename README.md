@@ -96,6 +96,17 @@ contextualize -> route --search----> retrieve -> grade --relevant--> generate
   and shown in the UI under **Agent steps**.
 - Answers stream token by token (`/chat/stream`), and agent steps appear live while it works.
 
+## Scanned PDFs (OCR)
+
+Pages with almost no extractable text are rendered with `pypdfium2` and read with
+[Tesseract](https://github.com/tesseract-ocr/tesseract), a free local OCR engine, so there is no API cost.
+Normal text pages skip OCR. The document list shows how many pages needed OCR.
+
+- Docker image: Tesseract is preinstalled.
+- Local: `brew install tesseract` (macOS) or `apt install tesseract-ocr` (Debian/Ubuntu).
+  Without it, text PDFs work normally and scanned PDFs are rejected with a clear message.
+- Other languages: install the language pack and set e.g. `OCR_LANGUAGES=eng+hin`.
+
 ## How retrieval works
 
 1. **Vector search**: pgvector cosine similarity over OpenAI embeddings (HNSW index).

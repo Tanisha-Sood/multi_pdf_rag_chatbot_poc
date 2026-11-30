@@ -191,6 +191,8 @@ def render_sidebar(documents: list[dict]):
             st.info("No PDF documents uploaded yet.")
         for document in documents:
             status = "" if document["indexed"] else " · ⚠️ not indexed"
+            if document.get("ocr_pages"):
+                status += f" · 🔍 OCR on {document['ocr_pages']} page(s)"
             st.write(document["filename"])
             st.caption(f"Size: {document['size_kb']} KB{status}")
 
