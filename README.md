@@ -26,7 +26,21 @@ data/uploads/            uploaded PDFs (git-ignored)
 logs/                    application.log, error.log
 ```
 
-## Setup
+## Quick start with Docker
+
+```bash
+cp .env.example .env          # add OPENAI_API_KEY and JWT_SECRET
+docker compose up --build     # db -> migrate -> api -> ui
+```
+
+- UI: http://localhost:8501 (create an account, upload PDFs)
+- API docs: http://localhost:8000/docs
+
+Services: `db` (Postgres 16 + pgvector), `migrate` (runs Alembic once), `api` (FastAPI, includes Tesseract),
+`ui` (Streamlit, a small image that only talks to the API). Uploaded files live in `./data`,
+logs in `./logs`, the database in the `pgdata` volume.
+
+## Setup (without Docker)
 
 Dependencies are declared once, in `pyproject.toml` (`uv.lock` pins exact versions).
 `requirements.txt` only points pip at that file, so both tools install the same thing.

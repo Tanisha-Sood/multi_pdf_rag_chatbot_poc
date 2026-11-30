@@ -1,5 +1,22 @@
 name: pdf-rag
 
+# Full stack:      docker compose up --build        -> UI http://localhost:8501, API http://localhost:8000/docs
+# Local dev (DB):  docker compose up -d db          -> run API/UI from your venv
+
+x-backend: &backend
+  build:
+    context: .
+    target: api
+  image: pdf-rag-api:latest
+  env_file:
+    - path: .env
+      required: true
+  environment:
+    DATABASE_URL: postgresql+psycopg://rag:rag@db:5432/rag
+  volumes:
+    - ./data:/app/data
+    - ./logs:/app/logs
+
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -17,6 +34,37 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  migrate:
+    <<: *backend
+    command: ["python", "-m", "pdf_rag.db.migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    <<: *backend
+    ports:
+      - "8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  ui:
+    build:
+      context: .
+      target: ui
+    image: pdf-rag-ui:latest
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "8501:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   pgdata:
