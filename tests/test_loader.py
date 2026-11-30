@@ -1,18 +1,19 @@
-from pathlib import Path
-
 import pytest
 
 from pdf_rag.ingestion.loader import load_pdf
 
-SAMPLE_PDF = Path(__file__).resolve().parents[1] / "data" / "uploads" / "RAG pdf.pdf"
 
+def test_load_pdf_extracts_pages(tmp_path, sample_pdf_bytes):
+    path = tmp_path / "sample.pdf"
+    path.write_bytes(sample_pdf_bytes)
 
-@pytest.mark.skipif(not SAMPLE_PDF.exists(), reason="sample PDF not available")
-def test_load_pdf_extracts_pages():
-    pages = load_pdf(SAMPLE_PDF)
-    assert pages
-    assert pages[0].metadata == {"source": "RAG pdf.pdf", "page": pages[0].metadata["page"]}
-    assert all(p.page_content.strip() for p in pages)
+    pages = load_pdf(path)
+
+    assert [p.metadata for p in pages] == [
+        {"source": "sample.pdf", "page": 0},
+        {"source": "sample.pdf", "page": 1},
+    ]
+    assert "Retrieval-Augmented Generation" in pages[0].page_content
 
 
 def test_load_pdf_rejects_garbage(tmp_path):

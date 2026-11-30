@@ -2,7 +2,7 @@
 
 Upload PDFs, then **chat** with them (answers cite file and page), **summarize** them, or **compare** two of them side by side.
 
-Built with OpenAI (`gpt-5-mini`, `text-embedding-3-small`), LangGraph, ChromaDB, FastAPI and Streamlit.
+Built with OpenAI (`gpt-5-mini`, `text-embedding-3-small`), LangGraph, PostgreSQL + pgvector, FastAPI and Streamlit.
 
 ## Project structure
 
@@ -10,7 +10,8 @@ Built with OpenAI (`gpt-5-mini`, `text-embedding-3-small`), LangGraph, ChromaDB,
 pdf_rag/                 Python package (all backend logic)
 ├── core/                config (.env via pydantic-settings), logging, OpenAI clients
 ├── ingestion/           PDF text extraction and chunking
-├── retrieval/           ChromaDB vector store
+├── db/                  SQLAlchemy models, Alembic migrations
+├── retrieval/           search over pgvector
 ├── services/            documents, chat (LangGraph), summarizer, comparator
 ├── api/                 FastAPI app and request/response schemas
 ├── prompts.py
@@ -18,7 +19,7 @@ pdf_rag/                 Python package (all backend logic)
 ui/streamlit_app.py      Streamlit front end
 scripts/                 check_openai.py, reindex.py
 tests/                   pytest suite (no API calls)
-data/                    uploads/ and chroma_db/ (created at runtime, git-ignored)
+data/uploads/            uploaded PDFs (git-ignored)
 logs/                    application.log, error.log
 ```
 
@@ -32,6 +33,8 @@ Dependencies are declared once, in `pyproject.toml` (`uv.lock` pins exact versio
 ```bash
 uv sync                                # creates .venv and installs everything
 cp .env.example .env                   # then put your OPENAI_API_KEY in .env
+docker compose up -d db                # Postgres + pgvector on localhost:5432
+uv run python -m pdf_rag.db.migrate    # create / upgrade the tables
 uv run python scripts/check_openai.py  # confirms the key works
 ```
 
@@ -42,6 +45,8 @@ python3 -m venv .venv
 source .venv/bin/activate              # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env
+docker compose up -d db
+python -m pdf_rag.db.migrate
 python scripts/check_openai.py
 ```
 
@@ -52,12 +57,12 @@ Prefix each command with `uv run` when using uv, or activate `.venv` first when 
 ```bash
 streamlit run ui/streamlit_app.py            # UI at http://localhost:8501
 uvicorn pdf_rag.api.main:app --reload        # API docs at http://localhost:8000/docs
-pytest                                       # tests
+pytest                                       # tests (needs the db container)
 ```
 
 Logs are written to `logs/<YYYY-MM-DD>/application.log` and `error.log`.
 
-If PDFs exist in `data/uploads/` but are not in the vector store (for example after changing
+If PDFs exist in `data/uploads/` but are not in the database (for example after changing
 the embedding model), run `python scripts/reindex.py` or click **Index missing PDFs** in the sidebar.
 
 ## API

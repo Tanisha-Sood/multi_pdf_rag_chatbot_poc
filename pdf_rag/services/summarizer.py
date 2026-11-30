@@ -1,7 +1,7 @@
 from langchain_core.output_parsers import StrOutputParser
 
 from pdf_rag.core.config import get_settings
-from pdf_rag.core.llm import get_llm
+from pdf_rag.core import llm
 from pdf_rag.core.logging import get_logger
 from pdf_rag.ingestion.chunking import split_text
 from pdf_rag.ingestion.loader import load_pdf, pages_to_text
@@ -19,7 +19,7 @@ def summarize_pdf(filename: str) -> str:
     batches = split_text(text, get_settings().summary_batch_chars)
     logger.info("Summarizing %s in %d batch(es)", filename, len(batches))
 
-    batch_chain = BATCH_SUMMARY_PROMPT | get_llm() | StrOutputParser()
+    batch_chain = BATCH_SUMMARY_PROMPT | llm.get_llm() | StrOutputParser()
     partials = batch_chain.batch(
         [{"context": batch} for batch in batches],
         config={"max_concurrency": MAX_PARALLEL_CALLS},
@@ -27,7 +27,7 @@ def summarize_pdf(filename: str) -> str:
     if len(partials) == 1:
         return partials[0]
 
-    final_chain = FINAL_SUMMARY_PROMPT | get_llm() | StrOutputParser()
+    final_chain = FINAL_SUMMARY_PROMPT | llm.get_llm() | StrOutputParser()
     return final_chain.invoke({"summaries": "\n\n---\n\n".join(partials)})
 
 

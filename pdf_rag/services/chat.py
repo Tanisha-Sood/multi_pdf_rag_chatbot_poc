@@ -5,10 +5,10 @@ from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
 from langgraph.graph import END, START, StateGraph
 
-from pdf_rag.core.llm import get_llm
+from pdf_rag.core import llm
 from pdf_rag.core.logging import get_logger
 from pdf_rag.prompts import QA_PROMPT
-from pdf_rag.retrieval.vector_store import get_retriever
+from pdf_rag.retrieval.search import vector_search
 
 logger = get_logger(__name__)
 
@@ -36,8 +36,7 @@ def _format_context(documents: list[Document]) -> str:
 
 
 def retrieve(state: RAGState) -> RAGState:
-    retriever = get_retriever(state.get("filename"))
-    return {"documents": retriever.invoke(state["question"])}
+    return {"documents": vector_search(state["question"], state.get("filename"))}
 
 
 def generate(state: RAGState) -> RAGState:
@@ -45,7 +44,7 @@ def generate(state: RAGState) -> RAGState:
     if not documents:
         return {"answer": NO_CONTEXT_ANSWER}
 
-    chain = QA_PROMPT | get_llm() | StrOutputParser()
+    chain = QA_PROMPT | llm.get_llm() | StrOutputParser()
     answer = chain.invoke(
         {"context": _format_context(documents), "question": state["question"]}
     )

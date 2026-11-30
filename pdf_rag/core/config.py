@@ -23,9 +23,10 @@ class Settings(BaseSettings):
     # so it is only sent when explicitly configured.
     openai_temperature: float | None = None
 
+    database_url: str = "postgresql+psycopg://rag:rag@localhost:5432/rag"
+
     data_dir: Path = PROJECT_ROOT / "data"
     log_dir: Path = PROJECT_ROOT / "logs"
-    collection_name: str = "pdf_documents"
 
     chunk_size: int = 1000
     chunk_overlap: int = 200
@@ -40,15 +41,11 @@ class Settings(BaseSettings):
     def upload_dir(self) -> Path:
         return self.data_dir / "uploads"
 
-    @property
-    def chroma_dir(self) -> Path:
-        return self.data_dir / "chroma_db"
 
 
 @lru_cache
 def get_settings() -> Settings:
     settings = Settings()
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
-    settings.chroma_dir.mkdir(parents=True, exist_ok=True)
     settings.log_dir.mkdir(parents=True, exist_ok=True)
     return settings

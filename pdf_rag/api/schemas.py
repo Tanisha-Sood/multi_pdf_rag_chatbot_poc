@@ -21,6 +21,8 @@ class DocumentInfo(BaseModel):
     filename: str
     size_kb: float
     indexed: bool
+    total_pages: int | None
+    total_chunks: int
 
 
 class UploadResponse(BaseModel):

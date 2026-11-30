@@ -2,7 +2,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from pdf_rag.api.main import app
-from pdf_rag.services import documents
 
 
 @pytest.fixture
@@ -26,16 +25,24 @@ def test_upload_rejects_fake_pdf(client):
     assert response.status_code == 400
 
 
-def test_upload_rejects_duplicate(client, isolated_settings):
-    (isolated_settings.upload_dir / "dup.pdf").write_bytes(b"%PDF-1.4")
-    response = client.post(
-        "/documents", files={"file": ("dup.pdf", b"%PDF-1.4 new", "application/pdf")}
+def test_upload_list_delete_roundtrip(client, db, sample_pdf_bytes):
+    upload = client.post(
+        "/documents", files={"file": ("doc.pdf", sample_pdf_bytes, "application/pdf")}
     )
-    assert response.status_code == 409
+    assert upload.status_code == 201
+    assert upload.json()["total_pages"] == 2
+
+    duplicate = client.post(
+        "/documents", files={"file": ("doc.pdf", sample_pdf_bytes, "application/pdf")}
+    )
+    assert duplicate.status_code == 409
+
+    assert [d["filename"] for d in client.get("/documents").json()] == ["doc.pdf"]
+    assert client.delete("/documents/doc.pdf").status_code == 200
+    assert client.delete("/documents/doc.pdf").status_code == 404
 
 
-def test_delete_blocks_path_traversal(client, isolated_settings, monkeypatch):
-    monkeypatch.setattr(documents.vector_store, "delete_source", lambda _: 0)
+def test_delete_blocks_path_traversal(client, db, isolated_settings):
     victim = isolated_settings.data_dir / "victim.pdf"
     victim.write_bytes(b"%PDF")
     response = client.delete("/documents/..%2Fvictim.pdf")

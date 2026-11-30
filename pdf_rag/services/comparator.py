@@ -1,7 +1,7 @@
 from langchain_core.output_parsers import StrOutputParser
 
 from pdf_rag.core.config import get_settings
-from pdf_rag.core.llm import get_llm
+from pdf_rag.core import llm
 from pdf_rag.core.logging import get_logger
 from pdf_rag.ingestion.loader import load_pdf, pages_to_text
 from pdf_rag.prompts import COMPARISON_PROMPT
@@ -26,7 +26,7 @@ def compare_pdfs(filename_1: str, filename_2: str) -> dict:
         raise ValueError("Please select two different PDFs for comparison.")
 
     logger.info("Comparing %s vs %s", filename_1, filename_2)
-    chain = COMPARISON_PROMPT | get_llm() | StrOutputParser()
+    chain = COMPARISON_PROMPT | llm.get_llm() | StrOutputParser()
     comparison = chain.invoke({
         "filename_1": filename_1,
         "content_1": _read_for_comparison(filename_1),

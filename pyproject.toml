@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pdf-rag"
 version = "2.0.0"
-description = "Multi-PDF RAG assistant: chat, summarize and compare PDFs with OpenAI, LangGraph and ChromaDB."
+description = "Multi-PDF RAG assistant: chat, summarize and compare PDFs with OpenAI, LangGraph and PostgreSQL/pgvector."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -18,21 +18,30 @@ dependencies = [
     "langchain-core>=1.0",
     "langchain-text-splitters>=1.0",
     "langchain-openai>=1.0",
-    "langchain-chroma>=1.0",
     "langgraph>=1.0",
-    "chromadb>=1.0",
     "pypdf>=5.0",
+    "sqlalchemy>=2.0",
+    "psycopg[binary]>=3.2",
+    "pgvector>=0.3",
+    "alembic>=1.13",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "httpx>=0.27"]
+dev = ["pytest>=8", "httpx>=0.27", "fpdf2>=2.8"]
 
 [tool.setuptools.packages.find]
 include = ["pdf_rag*"]
+
+[tool.setuptools.package-data]
+"pdf_rag.db.migrations" = ["script.py.mako"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
 # `uv sync` installs this group by default; pip users get the same via `pip install -e .[dev]`.
 [dependency-groups]
-dev = ["pytest>=8", "httpx>=0.27"]
+dev = [
+    "pytest>=8",
+    "httpx>=0.27",
+    "fpdf2>=2.8",
+]
