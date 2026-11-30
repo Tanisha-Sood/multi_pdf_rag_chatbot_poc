@@ -1,5 +1,9 @@
+"""Logging: one folder per day, e.g. logs/2026-11-30/application.log and error.log."""
+
 import logging
-from logging.handlers import RotatingFileHandler
+import threading
+from datetime import date
+from pathlib import Path
 
 from pdf_rag.core.config import get_settings
 
@@ -7,13 +11,44 @@ LOG_FORMAT = "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
 DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 
 
-def _file_handler(path, level):
-    handler = RotatingFileHandler(
-        path, maxBytes=2 * 1024 * 1024, backupCount=3, encoding="utf-8"
-    )
-    handler.setLevel(level)
-    handler.setFormatter(logging.Formatter(LOG_FORMAT, datefmt=DATE_FORMAT))
-    return handler
+class DailyFolderFileHandler(logging.Handler):
+    """Write to <log_dir>/<YYYY-MM-DD>/<filename>, switching folders at midnight."""
+
+    def __init__(self, log_dir: Path, filename: str, level=logging.NOTSET):
+        super().__init__(level)
+        self.log_dir = Path(log_dir)
+        self.filename = filename
+        self._day: date | None = None
+        self._stream = None
+        self._switch_lock = threading.Lock()
+
+    def _current_stream(self):
+        today = date.today()
+        if today != self._day:
+            with self._switch_lock:
+                if today != self._day:
+                    if self._stream:
+                        self._stream.close()
+                    folder = self.log_dir / today.isoformat()
+                    folder.mkdir(parents=True, exist_ok=True)
+                    self._stream = open(folder / self.filename, "a", encoding="utf-8")
+                    self._day = today
+        return self._stream
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            stream = self._current_stream()
+            stream.write(self.format(record) + "\n")
+            stream.flush()
+        except Exception:
+            self.handleError(record)
+
+    def close(self) -> None:
+        with self._switch_lock:
+            if self._stream:
+                self._stream.close()
+                self._stream = None
+        super().close()
 
 
 def _configure_root() -> logging.Logger:
@@ -21,15 +56,19 @@ def _configure_root() -> logging.Logger:
     if root.handlers:
         return root
 
+    formatter = logging.Formatter(LOG_FORMAT, datefmt=DATE_FORMAT)
     log_dir = get_settings().log_dir
     root.setLevel(logging.INFO)
     root.propagate = False
-    root.addHandler(_file_handler(log_dir / "application.log", logging.INFO))
-    root.addHandler(_file_handler(log_dir / "error.log", logging.ERROR))
+
+    for filename, level in (("application.log", logging.INFO), ("error.log", logging.ERROR)):
+        handler = DailyFolderFileHandler(log_dir, filename, level)
+        handler.setFormatter(formatter)
+        root.addHandler(handler)
 
     console = logging.StreamHandler()
     console.setLevel(logging.WARNING)
-    console.setFormatter(logging.Formatter(LOG_FORMAT, datefmt=DATE_FORMAT))
+    console.setFormatter(formatter)
     root.addHandler(console)
     return root
 
