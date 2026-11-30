@@ -9,6 +9,7 @@ from openai import APIError
 from pdf_rag.api.deps import CurrentUser
 from pdf_rag.api.schemas import ChatMessageInfo, ChatRequest, ChatResponse, ChatSessionInfo
 from pdf_rag.core.logging import get_logger
+from pdf_rag.core.usage import BudgetExceededError
 from pdf_rag.services import chat_history
 from pdf_rag.services.chat import answer_question, stream_answer
 
@@ -25,7 +26,7 @@ def _sse(events: Iterator[dict]) -> Iterator[str]:
     try:
         for event in events:
             yield f"data: {json.dumps(event, default=str)}\n\n"
-    except (ValueError, FileNotFoundError, APIError) as error:
+    except (ValueError, FileNotFoundError, APIError, BudgetExceededError) as error:
         message = error.message if isinstance(error, APIError) else str(error)
         yield f"data: {json.dumps({'type': 'error', 'detail': message})}\n\n"
     except Exception:

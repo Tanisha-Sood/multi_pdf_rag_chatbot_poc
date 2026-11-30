@@ -91,6 +91,9 @@ class ApiClient:
     def delete_session(self, session_id: str) -> None:
         self._request("DELETE", f"/chat/sessions/{session_id}")
 
+    def usage(self, days: int = 30) -> dict:
+        return self._request("GET", "/usage/me", params={"days": days})
+
     def summarize(self, filenames: list[str]) -> dict[str, str]:
         return self._request("POST", "/summarize", json={"filenames": filenames})["summaries"]
 

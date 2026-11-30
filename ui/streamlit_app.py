@@ -5,8 +5,8 @@ from api_client import ApiClient, ApiError
 
 API_URL = os.getenv("API_URL", "http://localhost:8000")
 
-CHAT, COMPARE, SUMMARIZE = "Chat with PDFs", "PDF Comparator", "Summarize PDFs"
-FEATURES = {CHAT: "💬", COMPARE: "📑", SUMMARIZE: "📝"}
+CHAT, COMPARE, SUMMARIZE, USAGE = "Chat with PDFs", "PDF Comparator", "Summarize PDFs", "Usage"
+FEATURES = {CHAT: "💬", COMPARE: "📑", SUMMARIZE: "📝", USAGE: "📊"}
 ALL_PDFS = "All PDFs"
 HISTORY_LIMIT = 3
 
@@ -384,6 +384,55 @@ def render_summarize(pdf_names: list[str]):
             st.rerun()
 
 
+def render_usage():
+    st.header("📊 Usage & Cost")
+    days = st.selectbox("Period", [7, 30, 90], index=1, format_func=lambda d: f"Last {d} days")
+    report = call(lambda: api().usage(days), "Could not load usage")
+    if not report:
+        return
+
+    total, tokens, calls, latency = st.columns(4)
+    total.metric("Your cost", f"${report['total_cost_usd']:.4f}")
+    tokens.metric("Tokens (in / out)", f"{report['input_tokens']:,} / {report['output_tokens']:,}")
+    calls.metric("OpenAI calls", report["calls"])
+    latency.metric(
+        "Avg LLM latency",
+        f"{report['avg_llm_latency_ms'] / 1000:.1f}s" if report["avg_llm_latency_ms"] else "–",
+    )
+
+    budget = report["budget_usd"]
+    spent = report["spent_this_month_usd"]
+    if budget:
+        st.progress(min(spent / budget, 1.0), text=f"Monthly budget (all users): ${spent:.4f} of ${budget:.2f}")
+    else:
+        st.caption(f"Spent this month (all users): ${spent:.4f}. Set BUDGET_USD to enforce a limit.")
+
+    if report["by_day"]:
+        st.subheader("Cost per day")
+        st.bar_chart(
+            {"date": [d["date"] for d in report["by_day"]], "cost (USD)": [d["cost_usd"] for d in report["by_day"]]},
+            x="date", y="cost (USD)",
+        )
+    if report["by_operation"]:
+        st.subheader("By feature")
+        st.dataframe(
+            [
+                {
+                    "Feature": row["operation"],
+                    "Calls": row["calls"],
+                    "Input tokens": row["input_tokens"],
+                    "Output tokens": row["output_tokens"],
+                    "Cost (USD)": round(row["cost_usd"], 5),
+                }
+                for row in report["by_operation"]
+            ],
+            hide_index=True,
+            width="stretch",
+        )
+    else:
+        st.info("No OpenAI usage recorded in this period yet.")
+
+
 def main():
     st.set_page_config(page_title="Multi-PDF RAG Chatbot", page_icon="📚", layout="wide")
     st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
@@ -410,6 +459,8 @@ def main():
         render_compare(pdf_names)
     elif feature == SUMMARIZE:
         render_summarize(pdf_names)
+    elif feature == USAGE:
+        render_usage()
     else:
         st.info("Choose a feature above to get started.")
 

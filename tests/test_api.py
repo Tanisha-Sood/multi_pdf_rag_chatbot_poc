@@ -146,3 +146,28 @@ def test_chat_stream_reports_errors_as_events(auth_client):
     with auth_client.stream("POST", "/chat/stream", json=body) as response:
         events = [json.loads(line[6:]) for line in response.iter_lines() if line.startswith("data: ")]
     assert events == [{"type": "error", "detail": "Chat session not found."}]
+
+
+def test_usage_endpoint(auth_client):
+    report = auth_client.get("/usage/me?days=7").json()
+    assert report["days"] == 7
+    assert report["calls"] == 0
+
+
+def test_budget_exceeded_returns_402(auth_client, monkeypatch):
+    from pdf_rag.core import usage
+
+    monkeypatch.setattr(usage, "spent_this_month", lambda: 5.0)
+    monkeypatch.setenv("BUDGET_USD", "1")
+    from pdf_rag.core.config import get_settings
+
+    get_settings.cache_clear()
+    response = auth_client.post("/compare", json={"filenames": ["a.pdf", "b.pdf"]})
+    assert response.status_code == 402
+    assert "budget" in response.json()["detail"].lower()
+
+
+def test_metrics_and_request_id(client):
+    response = client.get("/health", headers={"X-Request-ID": "abc123"})
+    assert response.headers["X-Request-ID"] == "abc123"
+    assert "http_requests_total" in client.get("/metrics").text

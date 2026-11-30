@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     answer_reasoning_effort: str | None = "low"
     fast_reasoning_effort: str | None = "minimal"
     max_agent_retries: int = 1
+    # Stop calling OpenAI once this month's estimated spend (all users) reaches this many USD.
+    budget_usd: float | None = None
 
     database_url: str = "postgresql+psycopg://rag:rag@localhost:5432/rag"
 

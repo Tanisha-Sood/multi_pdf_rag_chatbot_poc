@@ -3,6 +3,7 @@ from collections.abc import Iterator
 
 from pdf_rag.agent.graph import ANSWER_NODES, build_agent
 from pdf_rag.core.logging import get_logger
+from pdf_rag.core.usage import check_budget, usage_context
 from pdf_rag.services import chat_history, documents
 
 logger = get_logger(__name__)
@@ -27,6 +28,7 @@ def _initial_state(
 def _prepare(user_id: uuid.UUID, question: str, session_id: uuid.UUID | None) -> tuple[str, uuid.UUID]:
     if not question or not question.strip():
         raise ValueError("Please enter a question.")
+    check_budget()
     if session_id is None:
         session_id = chat_history.create_session(user_id)["id"]
     else:
@@ -49,6 +51,21 @@ def _finish(user_id: uuid.UUID, session_id: uuid.UUID, question: str, result: di
     }
 
 
+def _within_usage_context(iterator: Iterator, user_id: uuid.UUID, operation: str) -> Iterator:
+    """Advance `iterator` inside a usage context on every step.
+
+    A streaming response may resume this generator from a different thread each
+    time, so the context is set around each next() instead of across yields.
+    """
+    while True:
+        with usage_context(user_id, operation):
+            try:
+                item = next(iterator)
+            except StopIteration:
+                return
+        yield item
+
+
 def stream_answer(
     user_id: uuid.UUID,
     question: str,
@@ -66,7 +83,8 @@ def stream_answer(
 
     state = _initial_state(user_id, question, filename, session_id)
     streamed_tokens = False
-    for mode, payload in build_agent().stream(state, stream_mode=["updates", "messages"]):
+    agent_events = build_agent().stream(state, stream_mode=["updates", "messages"])
+    for mode, payload in _within_usage_context(agent_events, user_id, "chat"):
         if mode == "messages":
             chunk, metadata = payload
             if metadata.get("langgraph_node") in ANSWER_NODES and isinstance(chunk.content, str):
@@ -100,7 +118,8 @@ def answer_question(
     """Run the agent on a question, remembering earlier turns of the same chat."""
     question, session_id = _prepare(user_id, question, session_id)
     logger.info("Question (session=%s, filter=%s): %s", session_id, filename, question)
-    result = build_agent().invoke(_initial_state(user_id, question, filename, session_id))
+    with usage_context(user_id, "chat"):
+        result = build_agent().invoke(_initial_state(user_id, question, filename, session_id))
     for step in result.get("steps", []):
         logger.info("Agent step: %s", step)
     return _finish(user_id, session_id, question, result)

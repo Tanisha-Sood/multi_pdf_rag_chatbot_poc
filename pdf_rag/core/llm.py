@@ -1,8 +1,9 @@
 from functools import lru_cache
 
-from langchain_openai import ChatOpenAI, OpenAIEmbeddings
+from langchain_openai import ChatOpenAI
 
 from pdf_rag.core.config import get_settings
+from pdf_rag.core.usage import TrackedOpenAIEmbeddings, UsageCallback
 
 REASONING_MODEL_PREFIXES = ("gpt-5", "o1", "o3", "o4")
 
@@ -21,6 +22,7 @@ def _chat_model(reasoning_effort: str | None) -> ChatOpenAI:
         "timeout": 120,
         # Report token usage on streamed responses too (needed for cost tracking).
         "stream_usage": True,
+        "callbacks": [UsageCallback()],
     }
     if settings.openai_temperature is not None:
         kwargs["temperature"] = settings.openai_temperature
@@ -42,9 +44,9 @@ def get_fast_llm() -> ChatOpenAI:
 
 
 @lru_cache
-def get_embeddings() -> OpenAIEmbeddings:
+def get_embeddings() -> TrackedOpenAIEmbeddings:
     settings = get_settings()
-    return OpenAIEmbeddings(
+    return TrackedOpenAIEmbeddings(
         model=settings.openai_embedding_model,
         api_key=settings.openai_api_key,
         base_url=settings.openai_base_url,

@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from pdf_rag.core import llm
 from pdf_rag.core.config import get_settings
 from pdf_rag.core.logging import get_logger
+from pdf_rag.core.usage import check_budget, usage_context
 from pdf_rag.db.models import Chunk, Document
 from pdf_rag.db.session import session_scope
 from pdf_rag.ingestion.chunking import split_documents
@@ -35,7 +36,9 @@ class IngestResult:
 def _index_file(user_id: uuid.UUID, path: Path) -> IngestResult:
     pages = load_pdf(path)
     chunks = split_documents(pages)
-    vectors = llm.get_embeddings().embed_documents([c.page_content for c in chunks])
+    check_budget()
+    with usage_context(user_id, "ingest"):
+        vectors = llm.get_embeddings().embed_documents([c.page_content for c in chunks])
 
     with session_scope() as session:
         document = Document(

@@ -91,3 +91,30 @@ class UserInfo(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class OperationUsage(BaseModel):
+    operation: str
+    cost_usd: float
+    input_tokens: int
+    output_tokens: int
+    calls: int
+
+
+class DailyUsage(BaseModel):
+    date: str
+    cost_usd: float
+    calls: int
+
+
+class UsageReport(BaseModel):
+    days: int
+    total_cost_usd: float
+    input_tokens: int
+    output_tokens: int
+    calls: int
+    avg_llm_latency_ms: int | None
+    by_operation: list[OperationUsage]
+    by_day: list[DailyUsage]
+    budget_usd: float | None
+    spent_this_month_usd: float

@@ -121,6 +121,18 @@ Normal text pages skip OCR. The document list shows how many pages needed OCR.
   Without it, text PDFs work normally and scanned PDFs are rejected with a clear message.
 - Other languages: install the language pack and set e.g. `OCR_LANGUAGES=eng+hin`.
 
+## Observability and cost control
+
+- **Token and cost tracking**: every OpenAI call (chat and embeddings) is stored in `usage_events`
+  with user, feature, model, tokens, estimated USD cost and latency. See it in the UI's **Usage** tab
+  or `GET /usage/me`. A typical agentic question costs about $0.0008 with `gpt-5-mini`.
+- **Budget guard**: set `BUDGET_USD` and the app refuses new OpenAI work (HTTP 402) once this
+  month's estimated spend reaches it.
+- **Request logs**: each API request gets an `X-Request-ID` and is logged with status and latency.
+- **Prometheus metrics**: request counts and latency histograms at `/metrics`.
+- **LLM tracing (optional)**: set `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY` to send
+  LangGraph/LangChain traces to LangSmith; no code changes needed.
+
 ## How retrieval works
 
 1. **Vector search**: pgvector cosine similarity over OpenAI embeddings (HNSW index).
@@ -147,6 +159,7 @@ All routes except `/health` and `/auth/register|token` need `Authorization: Bear
 | POST | `/chat` | `{"question", "filename"?, "session_id"?}`; omit `session_id` to start a new chat |
 | POST | `/chat/stream` | Same body as `/chat`; Server-Sent Events: `session`, live `step` and `token` events, then `done` |
 | GET | `/chat/sessions` | Your saved chats |
+| GET | `/usage/me?days=30` | Your token usage, cost per feature/day, monthly budget status |
 | GET | `/chat/sessions/{id}/messages` | Messages of one chat |
 | DELETE | `/chat/sessions/{id}` | Delete a chat |
 | POST | `/summarize` | `{"filenames": ["a.pdf"]}` |
