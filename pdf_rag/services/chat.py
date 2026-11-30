@@ -8,7 +8,7 @@ from langgraph.graph import END, START, StateGraph
 from pdf_rag.core import llm
 from pdf_rag.core.logging import get_logger
 from pdf_rag.prompts import QA_PROMPT
-from pdf_rag.retrieval.search import vector_search
+from pdf_rag.retrieval.search import search
 
 logger = get_logger(__name__)
 
@@ -36,7 +36,7 @@ def _format_context(documents: list[Document]) -> str:
 
 
 def retrieve(state: RAGState) -> RAGState:
-    return {"documents": vector_search(state["question"], state.get("filename"))}
+    return {"documents": search(state["question"], state.get("filename"))}
 
 
 def generate(state: RAGState) -> RAGState:

@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -31,6 +32,12 @@ class Settings(BaseSettings):
     chunk_size: int = 1000
     chunk_overlap: int = 200
     top_k: int = 4
+    # Retrieval: "hybrid" = vector + keyword fused with RRF, "vector" = embeddings only.
+    retrieval_mode: Literal["hybrid", "vector"] = "hybrid"
+    candidate_k: int = 20
+    # Local cross-encoder reranker (free, runs on CPU). "none" disables it.
+    reranker: Literal["flashrank", "none"] = "flashrank"
+    reranker_model: str = "ms-marco-MiniLM-L-12-v2"
 
     summary_batch_chars: int = 8000
     # Roughly 30k tokens per document; keeps a comparison inside the context window.

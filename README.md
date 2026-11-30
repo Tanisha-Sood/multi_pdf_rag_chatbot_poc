@@ -65,6 +65,15 @@ Logs are written to `logs/<YYYY-MM-DD>/application.log` and `error.log`.
 If PDFs exist in `data/uploads/` but are not in the database (for example after changing
 the embedding model), run `python scripts/reindex.py` or click **Index missing PDFs** in the sidebar.
 
+## How retrieval works
+
+1. **Vector search**: pgvector cosine similarity over OpenAI embeddings (HNSW index).
+2. **Keyword search**: Postgres full-text search on a generated `tsvector` column (GIN index),
+   so exact terms such as names, acronyms and codes are not missed.
+3. **Fusion**: the two ranked lists are merged with Reciprocal Rank Fusion.
+4. **Reranking**: a local FlashRank cross-encoder (`ms-marco-MiniLM-L-12-v2`, ~22 MB, CPU only,
+   no API cost) rescores the top candidates and keeps the best `TOP_K`.
+
 ## API
 
 | Method | Path | Purpose |
