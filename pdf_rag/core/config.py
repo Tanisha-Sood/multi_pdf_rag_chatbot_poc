@@ -1,0 +1,54 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=PROJECT_ROOT / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    openai_api_key: str = Field(..., min_length=1)
+    # Only needed for OpenAI-compatible proxies; leave unset for api.openai.com.
+    openai_base_url: str | None = None
+    openai_chat_model: str = "gpt-5-mini"
+    openai_embedding_model: str = "text-embedding-3-small"
+    # GPT-5 / o-series models reject any temperature other than the default,
+    # so it is only sent when explicitly configured.
+    openai_temperature: float | None = None
+
+    data_dir: Path = PROJECT_ROOT / "data"
+    log_dir: Path = PROJECT_ROOT / "logs"
+    collection_name: str = "pdf_documents"
+
+    chunk_size: int = 1000
+    chunk_overlap: int = 200
+    top_k: int = 4
+
+    summary_batch_chars: int = 8000
+    # Roughly 30k tokens per document; keeps a comparison inside the context window.
+    max_compare_chars_per_pdf: int = 120_000
+    max_upload_mb: int = 25
+
+    @property
+    def upload_dir(self) -> Path:
+        return self.data_dir / "uploads"
+
+    @property
+    def chroma_dir(self) -> Path:
+        return self.data_dir / "chroma_db"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    settings = Settings()
+    settings.upload_dir.mkdir(parents=True, exist_ok=True)
+    settings.chroma_dir.mkdir(parents=True, exist_ok=True)
+    settings.log_dir.mkdir(parents=True, exist_ok=True)
+    return settings

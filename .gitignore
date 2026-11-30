@@ -1,0 +1,19 @@
+# Virtual environments
+.venv/
+venv/
+
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+
+# Runtime data
+data/
+logs/
+
+# Pre-refactor code kept for reference
+_old_version/

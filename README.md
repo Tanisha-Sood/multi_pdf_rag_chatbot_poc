@@ -1,0 +1,56 @@
+# Multi-PDF RAG Chatbot
+
+Upload PDFs, then **chat** with them (answers cite file and page), **summarize** them, or **compare** two of them side by side.
+
+Built with OpenAI (`gpt-5-mini`, `text-embedding-3-small`), LangGraph, ChromaDB, FastAPI and Streamlit.
+
+## Project structure
+
+```
+pdf_rag/                 Python package (all backend logic)
+├── core/                config (.env via pydantic-settings), logging, OpenAI clients
+├── ingestion/           PDF text extraction and chunking
+├── retrieval/           ChromaDB vector store
+├── services/            documents, chat (LangGraph), summarizer, comparator
+├── api/                 FastAPI app and request/response schemas
+├── prompts.py
+└── utils.py             safe filename handling
+ui/streamlit_app.py      Streamlit front end
+scripts/                 check_openai.py, reindex.py
+tests/                   pytest suite (no API calls)
+data/                    uploads/ and chroma_db/ (created at runtime, git-ignored)
+logs/                    application.log, error.log
+```
+
+## Setup
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt    # installs the package in editable mode + dev tools
+cp .env.example .env               # then put your OPENAI_API_KEY in .env
+python scripts/check_openai.py     # confirms the key works
+```
+
+## Run
+
+```bash
+streamlit run ui/streamlit_app.py            # UI at http://localhost:8501
+uvicorn pdf_rag.api.main:app --reload        # API docs at http://localhost:8000/docs
+pytest                                       # tests
+```
+
+If PDFs exist in `data/uploads/` but are not in the vector store (for example after changing
+the embedding model), run `python scripts/reindex.py` or click **Index missing PDFs** in the sidebar.
+
+## API
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | Health check |
+| GET | `/documents` | List PDFs and whether each is indexed |
+| POST | `/documents` | Upload and index a PDF (multipart `file`) |
+| DELETE | `/documents/{filename}` | Delete a PDF and its vectors |
+| POST | `/chat` | `{"question": "...", "filename": null}` |
+| POST | `/summarize` | `{"filenames": ["a.pdf"]}` |
+| POST | `/compare` | `{"filenames": ["a.pdf", "b.pdf"]}` |
