@@ -1,6 +1,7 @@
 # Multi-PDF RAG Chatbot
 
 Upload PDFs, then **chat** with them (answers cite file and page), **summarize** them, or **compare** two of them side by side.
+Each user has their own account and their own private document library.
 
 Built with OpenAI (`gpt-5-mini`, `text-embedding-3-small`), LangGraph, PostgreSQL + pgvector, FastAPI and Streamlit.
 
@@ -12,12 +13,12 @@ pdf_rag/                 Python package (all backend logic)
 ├── ingestion/           PDF text extraction and chunking
 ├── db/                  SQLAlchemy models, Alembic migrations
 ├── retrieval/           search over pgvector
-├── services/            documents, chat (LangGraph), summarizer, comparator
-├── api/                 FastAPI app and request/response schemas
+├── services/            auth, documents, chat (LangGraph), summarizer, comparator
+├── api/                 FastAPI app, routes (auth, documents, chat), JWT dependency
 ├── prompts.py
 └── utils.py             safe filename handling
-ui/streamlit_app.py      Streamlit front end
-scripts/                 check_openai.py, reindex.py
+ui/                      Streamlit front end + HTTP client for the API
+scripts/                 check_openai.py, import_pdfs.py
 tests/                   pytest suite (no API calls)
 data/uploads/            uploaded PDFs (git-ignored)
 logs/                    application.log, error.log
@@ -54,16 +55,22 @@ python scripts/check_openai.py
 
 Prefix each command with `uv run` when using uv, or activate `.venv` first when using pip.
 
+The UI talks to the API, so start both (two terminals):
+
 ```bash
-streamlit run ui/streamlit_app.py            # UI at http://localhost:8501
 uvicorn pdf_rag.api.main:app --reload        # API docs at http://localhost:8000/docs
+streamlit run ui/streamlit_app.py            # UI at http://localhost:8501 (create an account there)
 pytest                                       # tests (needs the db container)
 ```
 
+Set `JWT_SECRET` in `.env` to a long random string (`python -c "import secrets; print(secrets.token_urlsafe(48))"`).
+
+To bulk-import PDFs from disk into an account: `python scripts/import_pdfs.py --email you@example.com path/to/*.pdf`.
+
 Logs are written to `logs/<YYYY-MM-DD>/application.log` and `error.log`.
 
-If PDFs exist in `data/uploads/` but are not in the database (for example after changing
-the embedding model), run `python scripts/reindex.py` or click **Index missing PDFs** in the sidebar.
+Uploaded files live in `data/uploads/<user-id>/`. If a user's PDFs are on disk but not in the
+database, click **Index missing PDFs** in the sidebar (or call `POST /documents/reindex`).
 
 ## How retrieval works
 
@@ -79,9 +86,15 @@ the embedding model), run `python scripts/reindex.py` or click **Index missing P
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/health` | Health check |
-| GET | `/documents` | List PDFs and whether each is indexed |
+| POST | `/auth/register` | Create an account `{"email", "password"}` |
+| POST | `/auth/token` | OAuth2 password login, returns a JWT |
+| GET | `/auth/me` | Current user |
+| GET | `/documents` | List your PDFs and whether each is indexed |
+| POST | `/documents/reindex` | Index your PDFs that are on disk but not in the DB |
 | POST | `/documents` | Upload and index a PDF (multipart `file`) |
 | DELETE | `/documents/{filename}` | Delete a PDF and its vectors |
+
+All routes except `/health` and `/auth/register|token` need `Authorization: Bearer <token>`.
 | POST | `/chat` | `{"question": "...", "filename": null}` |
 | POST | `/summarize` | `{"filenames": ["a.pdf"]}` |
 | POST | `/compare` | `{"filenames": ["a.pdf", "b.pdf"]}` |

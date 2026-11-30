@@ -3,57 +3,114 @@ from fastapi.testclient import TestClient
 
 from pdf_rag.api.main import app
 
+PASSWORD = "correct-horse-battery"
+
 
 @pytest.fixture
 def client():
     return TestClient(app)
 
 
+@pytest.fixture
+def auth_client(client, db):
+    client.post("/auth/register", json={"email": "carol@example.com", "password": PASSWORD})
+    token = client.post(
+        "/auth/token", data={"username": "carol@example.com", "password": PASSWORD}
+    ).json()["access_token"]
+    client.headers["Authorization"] = f"Bearer {token}"
+    return client
+
+
 def test_health(client):
     assert client.get("/health").json()["status"] == "healthy"
 
 
-def test_upload_rejects_non_pdf(client):
-    response = client.post("/documents", files={"file": ("notes.txt", b"hello", "text/plain")})
+# ---------------------------------------------------------------- auth
+
+
+def test_register_login_me(client, db):
+    created = client.post("/auth/register", json={"email": "Dave@Example.com", "password": PASSWORD})
+    assert created.status_code == 201
+    assert created.json()["email"] == "dave@example.com"
+
+    token = client.post("/auth/token", data={"username": "dave@example.com", "password": PASSWORD})
+    assert token.status_code == 200
+
+    me = client.get("/auth/me", headers={"Authorization": f"Bearer {token.json()['access_token']}"})
+    assert me.json()["email"] == "dave@example.com"
+
+
+def test_register_rejects_duplicate_and_weak_passwords(client, db):
+    client.post("/auth/register", json={"email": "eve@example.com", "password": PASSWORD})
+    again = client.post("/auth/register", json={"email": "EVE@example.com", "password": PASSWORD})
+    assert again.status_code == 409
+    weak = client.post("/auth/register", json={"email": "frank@example.com", "password": "short"})
+    assert weak.status_code == 422
+
+
+def test_login_rejects_wrong_password(client, db):
+    client.post("/auth/register", json={"email": "gina@example.com", "password": PASSWORD})
+    response = client.post("/auth/token", data={"username": "gina@example.com", "password": "wrong-password"})
+    assert response.status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [("GET", "/documents"), ("POST", "/chat"), ("POST", "/compare"), ("POST", "/summarize"), ("GET", "/auth/me")],
+)
+def test_protected_routes_require_token(client, method, path):
+    assert client.request(method, path).status_code == 401
+
+
+def test_invalid_token_is_rejected(client, db):
+    response = client.get("/documents", headers={"Authorization": "Bearer not-a-token"})
+    assert response.status_code == 401
+
+
+# ---------------------------------------------------------------- documents
+
+
+def test_upload_rejects_non_pdf(auth_client):
+    response = auth_client.post("/documents", files={"file": ("notes.txt", b"hello", "text/plain")})
     assert response.status_code == 400
 
 
-def test_upload_rejects_fake_pdf(client):
-    response = client.post(
+def test_upload_rejects_fake_pdf(auth_client):
+    response = auth_client.post(
         "/documents", files={"file": ("fake.pdf", b"not a pdf", "application/pdf")}
     )
     assert response.status_code == 400
 
 
-def test_upload_list_delete_roundtrip(client, db, sample_pdf_bytes):
-    upload = client.post(
-        "/documents", files={"file": ("doc.pdf", sample_pdf_bytes, "application/pdf")}
+def test_upload_list_delete_roundtrip(auth_client, sample_pdf_bytes):
+    upload = auth_client.post(
+        "/documents", files={"file": ("my doc.pdf", sample_pdf_bytes, "application/pdf")}
     )
     assert upload.status_code == 201
     assert upload.json()["total_pages"] == 2
 
-    duplicate = client.post(
-        "/documents", files={"file": ("doc.pdf", sample_pdf_bytes, "application/pdf")}
+    duplicate = auth_client.post(
+        "/documents", files={"file": ("my doc.pdf", sample_pdf_bytes, "application/pdf")}
     )
     assert duplicate.status_code == 409
 
-    assert [d["filename"] for d in client.get("/documents").json()] == ["doc.pdf"]
-    assert client.delete("/documents/doc.pdf").status_code == 200
-    assert client.delete("/documents/doc.pdf").status_code == 404
+    assert [d["filename"] for d in auth_client.get("/documents").json()] == ["my doc.pdf"]
+    assert auth_client.delete("/documents/my%20doc.pdf").status_code == 200
+    assert auth_client.delete("/documents/my%20doc.pdf").status_code == 404
 
 
-def test_delete_blocks_path_traversal(client, db, isolated_settings):
+def test_delete_blocks_path_traversal(auth_client, isolated_settings):
     victim = isolated_settings.data_dir / "victim.pdf"
     victim.write_bytes(b"%PDF")
-    response = client.delete("/documents/..%2Fvictim.pdf")
+    response = auth_client.delete("/documents/..%2F..%2Fvictim.pdf")
     assert response.status_code in (400, 404)
     assert victim.exists()
 
 
-def test_compare_requires_two_files(client):
-    assert client.post("/compare", json={"filenames": ["a.pdf"]}).status_code == 422
+def test_compare_requires_two_files(auth_client):
+    assert auth_client.post("/compare", json={"filenames": ["a.pdf"]}).status_code == 422
 
 
-def test_compare_same_file(client):
-    response = client.post("/compare", json={"filenames": ["a.pdf", "a.pdf"]})
+def test_compare_same_file(auth_client):
+    response = auth_client.post("/compare", json={"filenames": ["a.pdf", "a.pdf"]})
     assert response.status_code == 400

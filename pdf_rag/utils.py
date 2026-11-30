@@ -1,3 +1,4 @@
+import uuid
 from pathlib import Path
 
 from pdf_rag.core.config import get_settings
@@ -16,12 +17,18 @@ def safe_pdf_name(filename: str) -> str:
     return filename
 
 
-def upload_path(filename: str) -> Path:
-    return get_settings().upload_dir / safe_pdf_name(filename)
+def user_upload_dir(user_id: uuid.UUID) -> Path:
+    path = get_settings().upload_dir / str(user_id)
+    path.mkdir(parents=True, exist_ok=True)
+    return path
 
 
-def existing_upload_path(filename: str) -> Path:
-    path = upload_path(filename)
+def upload_path(user_id: uuid.UUID, filename: str) -> Path:
+    return user_upload_dir(user_id) / safe_pdf_name(filename)
+
+
+def existing_upload_path(user_id: uuid.UUID, filename: str) -> Path:
+    path = upload_path(user_id, filename)
     if not path.is_file():
         raise FileNotFoundError(f"PDF not found: {filename}")
     return path

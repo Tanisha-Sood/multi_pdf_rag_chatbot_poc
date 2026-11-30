@@ -1,3 +1,4 @@
+import uuid
 from functools import lru_cache
 from typing import TypedDict
 
@@ -17,6 +18,7 @@ NO_CONTEXT_ANSWER = "No relevant information was found in the selected PDF(s)."
 
 class RAGState(TypedDict, total=False):
     question: str
+    user_id: uuid.UUID
     filename: str | None
     documents: list[Document]
     answer: str
@@ -36,7 +38,7 @@ def _format_context(documents: list[Document]) -> str:
 
 
 def retrieve(state: RAGState) -> RAGState:
-    return {"documents": search(state["question"], state.get("filename"))}
+    return {"documents": search(state["question"], state["user_id"], state.get("filename"))}
 
 
 def generate(state: RAGState) -> RAGState:
@@ -72,13 +74,15 @@ def _unique_sources(documents: list[Document]) -> list[dict]:
     return sources
 
 
-def answer_question(question: str, filename: str | None = None) -> dict:
+def answer_question(user_id: uuid.UUID, question: str, filename: str | None = None) -> dict:
     """Answer a question from all PDFs, or only from `filename` if given."""
     if not question or not question.strip():
         raise ValueError("Please enter a question.")
 
     logger.info("Question (filter=%s): %s", filename, question)
-    result = get_rag_graph().invoke({"question": question.strip(), "filename": filename})
+    result = get_rag_graph().invoke(
+        {"question": question.strip(), "user_id": user_id, "filename": filename}
+    )
     documents = result.get("documents", [])
 
     return {

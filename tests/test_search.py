@@ -18,27 +18,27 @@ def test_rrf_rewards_documents_found_by_both_retrievers():
     assert {d.metadata["chunk_id"] for d in fused} == {"a", "b", "c", "d"}
 
 
-def test_keyword_search_matches_exact_terms(db, sample_pdf_bytes):
-    documents.ingest_pdf("sample.pdf", sample_pdf_bytes)
+def test_keyword_search_matches_exact_terms(user, sample_pdf_bytes):
+    documents.ingest_pdf(user.id, "sample.pdf", sample_pdf_bytes)
 
-    hits = search.keyword_search("what is an HNSW index?")
+    hits = search.keyword_search("what is an HNSW index?", user.id)
 
     assert hits
     assert hits[0].metadata["page"] == 1
     assert "HNSW" in hits[0].page_content
 
 
-def test_keyword_search_ignores_unrelated_queries(db, sample_pdf_bytes):
-    documents.ingest_pdf("sample.pdf", sample_pdf_bytes)
-    assert search.keyword_search("banana smoothie recipe") == []
+def test_keyword_search_ignores_unrelated_queries(user, sample_pdf_bytes):
+    documents.ingest_pdf(user.id, "sample.pdf", sample_pdf_bytes)
+    assert search.keyword_search("banana smoothie recipe", user.id) == []
 
 
-def test_hybrid_search_returns_top_k(db, sample_pdf_bytes, monkeypatch):
-    documents.ingest_pdf("sample.pdf", sample_pdf_bytes)
+def test_hybrid_search_returns_top_k(user, sample_pdf_bytes, monkeypatch):
+    documents.ingest_pdf(user.id, "sample.pdf", sample_pdf_bytes)
     monkeypatch.setenv("TOP_K", "1")
     get_settings.cache_clear()
 
-    hits = search.search("HNSW index")
+    hits = search.search("HNSW index", user.id)
 
     assert len(hits) == 1
     assert "HNSW" in hits[0].page_content

@@ -1,9 +1,9 @@
-import streamlit as st
+import os
 
-from pdf_rag.services import documents as docs
-from pdf_rag.services.chat import answer_question
-from pdf_rag.services.comparator import compare_pdfs
-from pdf_rag.services.summarizer import summarize_pdfs
+import streamlit as st
+from api_client import ApiClient, ApiError
+
+API_URL = os.getenv("API_URL", "http://localhost:8000")
 
 CHAT, COMPARE, SUMMARIZE = "Chat with PDFs", "PDF Comparator", "Summarize PDFs"
 FEATURES = {CHAT: "💬", COMPARE: "📑", SUMMARIZE: "📝"}
@@ -24,6 +24,8 @@ section[data-testid="stSidebar"] { width: 270px !important; min-width: 270px !im
 """
 
 STATE_DEFAULTS = {
+    "token": None,
+    "email": None,
     "active_feature": None,
     "messages": [],
     "comparison": None,
@@ -35,6 +37,29 @@ STATE_DEFAULTS = {
 def init_state():
     for key, default in STATE_DEFAULTS.items():
         st.session_state.setdefault(key, default.copy() if hasattr(default, "copy") else default)
+
+
+def api() -> ApiClient:
+    return ApiClient(API_URL, st.session_state.token)
+
+
+def logout():
+    for key in STATE_DEFAULTS:
+        st.session_state.pop(key, None)
+    init_state()
+
+
+def call(action, error_prefix: str):
+    """Run an API call; show the error and log out on an expired token."""
+    try:
+        return action()
+    except ApiError as error:
+        if error.status_code == 401 and st.session_state.token:
+            logout()
+            st.warning("Your session expired. Please log in again.")
+            st.rerun()
+        st.error(f"{error_prefix}: {error}")
+        return None
 
 
 def reset_results():
@@ -59,12 +84,32 @@ def show_history():
                 st.write(f"• {detail}")
 
 
-def load_documents() -> list[dict]:
-    try:
-        return docs.list_documents()
-    except Exception as error:
-        st.error(f"Could not load PDFs: {error}")
-        return []
+# ---------------------------------------------------------------- login
+
+
+def render_login():
+    st.title("📚 Multi-PDF RAG Chatbot")
+    st.caption("Log in to chat with, summarize and compare your PDFs")
+    login_tab, register_tab = st.tabs(["Log in", "Create account"])
+
+    with login_tab, st.form("login"):
+        email = st.text_input("Email")
+        password = st.text_input("Password", type="password")
+        if st.form_submit_button("Log in", type="primary"):
+            token = call(lambda: ApiClient(API_URL).login(email, password), "Login failed")
+            if token:
+                st.session_state.token, st.session_state.email = token, email
+                st.rerun()
+
+    with register_tab, st.form("register"):
+        email = st.text_input("Email", key="register_email")
+        password = st.text_input("Password (min. 8 characters)", type="password", key="register_pw")
+        if st.form_submit_button("Create account", type="primary"):
+            client = ApiClient(API_URL)
+            if call(lambda: client.register(email, password), "Registration failed"):
+                st.session_state.token = client.login(email, password)
+                st.session_state.email = email
+                st.rerun()
 
 
 # ---------------------------------------------------------------- sidebar
@@ -74,6 +119,11 @@ def render_sidebar(documents: list[dict]):
     pdf_names = [d["filename"] for d in documents]
 
     with st.sidebar:
+        st.caption(f"Signed in as **{st.session_state.email}**")
+        if st.button("Log out", width="stretch"):
+            logout()
+            st.rerun()
+
         st.header("📁 Document Management")
         uploaded_files = st.file_uploader(
             "Upload PDF Documents", type=["pdf"], accept_multiple_files=True
@@ -86,15 +136,13 @@ def render_sidebar(documents: list[dict]):
                 if uploaded.name in pdf_names:
                     st.info(f"{uploaded.name} is already uploaded.")
                     continue
-                try:
-                    with st.spinner(f"Processing {uploaded.name}..."):
-                        result = docs.ingest_pdf(uploaded.name, uploaded.getvalue())
+                with st.spinner(f"Processing {uploaded.name}..."):
+                    result = call(lambda u=uploaded: api().upload(u.name, u.getvalue()), uploaded.name)
+                if result:
                     st.success(
-                        f"{result.filename}: {result.total_pages} pages, "
-                        f"{result.total_chunks} chunks"
+                        f"{result['filename']}: {result['total_pages']} pages, "
+                        f"{result['total_chunks']} chunks"
                     )
-                except Exception as error:
-                    st.error(f"{uploaded.name}: {error}")
             st.rerun()
 
         st.divider()
@@ -109,10 +157,7 @@ def render_sidebar(documents: list[dict]):
         if any(not d["indexed"] for d in documents):
             if st.button("Index missing PDFs", width="stretch"):
                 with st.spinner("Indexing..."):
-                    try:
-                        docs.index_missing_documents()
-                    except Exception as error:
-                        st.error(f"Indexing failed: {error}")
+                    call(lambda: api().reindex(), "Indexing failed")
                 st.rerun()
 
         st.divider()
@@ -129,13 +174,10 @@ def render_sidebar(documents: list[dict]):
                 st.warning("Please select a PDF.")
                 return
             targets = pdf_names if choice == "Delete All PDFs" else [choice]
-            try:
-                for filename in targets:
-                    docs.delete_document(filename)
-                reset_results()
-                st.rerun()
-            except Exception as error:
-                st.error(f"PDF deletion failed: {error}")
+            for filename in targets:
+                call(lambda f=filename: api().delete(f), "PDF deletion failed")
+            reset_results()
+            st.rerun()
 
 
 # ---------------------------------------------------------------- features
@@ -192,9 +234,9 @@ def render_chat(pdf_names: list[str]):
     )
     if question:
         st.session_state.messages.append({"role": "user", "content": question})
-        try:
-            with st.spinner("Searching PDFs and generating answer..."):
-                result = answer_question(question, selected_filename)
+        with st.spinner("Searching PDFs and generating answer..."):
+            result = call(lambda: api().chat(question, selected_filename), "Could not generate an answer")
+        if result:
             st.session_state.messages.append({
                 "role": "assistant",
                 "content": result["answer"],
@@ -202,8 +244,6 @@ def render_chat(pdf_names: list[str]):
             })
             add_history("Asked a question in Chat with PDFs", question)
             st.rerun()
-        except Exception as error:
-            st.error(f"Could not generate an answer: {error}")
 
     if st.session_state.messages and st.button("Clear Chat"):
         st.session_state.messages = []
@@ -222,12 +262,11 @@ def render_compare(pdf_names: list[str]):
         pdf_2 = col2.selectbox("Select Second PDF", [n for n in pdf_names if n != pdf_1])
 
         if st.button("Compare PDFs"):
-            try:
-                with st.spinner("Comparing PDFs..."):
-                    st.session_state.comparison = compare_pdfs(pdf_1, pdf_2)
+            with st.spinner("Comparing PDFs..."):
+                result = call(lambda: api().compare(pdf_1, pdf_2), "PDF comparison failed")
+            if result:
+                st.session_state.comparison = result
                 add_history("Compared PDFs", [pdf_1, pdf_2])
-            except Exception as error:
-                st.error(f"PDF comparison failed: {error}")
 
     comparison = st.session_state.comparison
     if comparison:
@@ -250,12 +289,11 @@ def render_summarize(pdf_names: list[str]):
     selected = st.selectbox("Select a PDF to summarize", [ALL_PDFS, *pdf_names])
     if st.button("Summarize PDFs"):
         filenames = pdf_names if selected == ALL_PDFS else [selected]
-        try:
-            with st.spinner("Generating PDF summaries..."):
-                st.session_state.summaries = summarize_pdfs(filenames)
+        with st.spinner("Generating PDF summaries..."):
+            summaries = call(lambda: api().summarize(filenames), "Summary generation failed")
+        if summaries:
+            st.session_state.summaries = summaries
             add_history("Summarized PDFs", filenames)
-        except Exception as error:
-            st.error(f"Summary generation failed: {error}")
 
     if st.session_state.summaries:
         for filename, summary in st.session_state.summaries.items():
@@ -272,11 +310,15 @@ def main():
     st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
     init_state()
 
+    if not st.session_state.token:
+        render_login()
+        return
+
     st.title("📚 Multi-PDF RAG Chatbot")
     st.caption("Chat with, summarize and compare your PDFs")
     st.divider()
 
-    documents = load_documents()
+    documents = call(lambda: api().list_documents(), "Could not load PDFs") or []
     pdf_names = [d["filename"] for d in documents]
 
     render_feature_buttons()

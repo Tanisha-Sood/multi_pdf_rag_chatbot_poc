@@ -1,3 +1,5 @@
+import uuid
+
 import pytest
 from langchain_core.documents import Document
 
@@ -20,7 +22,7 @@ def test_safe_pdf_name_rejects_unsafe_names(name):
 
 def test_existing_upload_path_missing_file():
     with pytest.raises(FileNotFoundError):
-        existing_upload_path("missing.pdf")
+        existing_upload_path(uuid.uuid4(), "missing.pdf")
 
 
 def test_split_documents_keeps_metadata():

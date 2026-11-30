@@ -1,4 +1,6 @@
-from pydantic import BaseModel, Field
+import uuid
+
+from pydantic import BaseModel, EmailStr, Field
 
 
 class ChatRequest(BaseModel):
@@ -54,3 +56,18 @@ class SummarizeRequest(BaseModel):
 
 class SummarizeResponse(BaseModel):
     summaries: dict[str, str]
+
+
+class RegisterRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=8, max_length=128)
+
+
+class UserInfo(BaseModel):
+    id: uuid.UUID
+    email: str
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"

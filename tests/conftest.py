@@ -70,3 +70,17 @@ def sample_pdf_bytes() -> bytes:
     from pdf_factory import make_text_pdf
 
     return make_text_pdf()
+
+
+@pytest.fixture
+def user(db):
+    from pdf_rag.services.auth import register_user
+
+    return register_user("alice@example.com", "correct-horse-battery")
+
+
+@pytest.fixture
+def other_user(db):
+    from pdf_rag.services.auth import register_user
+
+    return register_user("bob@example.com", "another-strong-pass")

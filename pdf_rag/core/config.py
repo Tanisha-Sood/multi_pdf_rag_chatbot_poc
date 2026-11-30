@@ -6,6 +6,7 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DEV_JWT_SECRET = "dev-only-secret-change-me-in-production-0000"
 
 
 class Settings(BaseSettings):
@@ -25,6 +26,9 @@ class Settings(BaseSettings):
     openai_temperature: float | None = None
 
     database_url: str = "postgresql+psycopg://rag:rag@localhost:5432/rag"
+
+    jwt_secret: str = Field(DEV_JWT_SECRET, min_length=32)
+    jwt_expire_minutes: int = 60 * 24
 
     data_dir: Path = PROJECT_ROOT / "data"
     log_dir: Path = PROJECT_ROOT / "logs"

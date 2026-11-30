@@ -1,16 +1,17 @@
+import uuid
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from sqlalchemy import func, select
 
-from pdf_rag.core.config import get_settings
 from pdf_rag.core import llm
+from pdf_rag.core.config import get_settings
 from pdf_rag.core.logging import get_logger
 from pdf_rag.db.models import Chunk, Document
 from pdf_rag.db.session import session_scope
 from pdf_rag.ingestion.chunking import split_documents
 from pdf_rag.ingestion.loader import load_pdf
-from pdf_rag.utils import safe_pdf_name, upload_path
+from pdf_rag.utils import safe_pdf_name, upload_path, user_upload_dir
 
 logger = get_logger(__name__)
 
@@ -31,14 +32,17 @@ class IngestResult:
         return asdict(self)
 
 
-def _index_file(path: Path) -> IngestResult:
+def _index_file(user_id: uuid.UUID, path: Path) -> IngestResult:
     pages = load_pdf(path)
     chunks = split_documents(pages)
     vectors = llm.get_embeddings().embed_documents([c.page_content for c in chunks])
 
     with session_scope() as session:
         document = Document(
-            filename=path.name, size_bytes=path.stat().st_size, total_pages=len(pages)
+            user_id=user_id,
+            filename=path.name,
+            size_bytes=path.stat().st_size,
+            total_pages=len(pages),
         )
         document.chunks = [
             Chunk(
@@ -53,18 +57,19 @@ def _index_file(path: Path) -> IngestResult:
         session.flush()
         document_id = str(document.id)
 
-    logger.info("Indexed %s | pages=%d chunks=%d", path.name, len(pages), len(chunks))
+    logger.info("Indexed %s for user %s | pages=%d chunks=%d", path.name, user_id, len(pages), len(chunks))
     return IngestResult(document_id, path.name, len(pages), len(chunks))
 
 
-def _is_indexed(filename: str) -> bool:
-    with session_scope() as session:
-        return session.scalar(select(Document.id).where(Document.filename == filename)) is not None
+def _find(session, user_id: uuid.UUID, filename: str) -> Document | None:
+    return session.scalar(
+        select(Document).where(Document.user_id == user_id, Document.filename == filename)
+    )
 
 
-def ingest_pdf(filename: str, data: bytes) -> IngestResult:
-    """Save an uploaded PDF and index it. Used by both the API and the UI."""
-    path = upload_path(filename)
+def ingest_pdf(user_id: uuid.UUID, filename: str, data: bytes) -> IngestResult:
+    """Save an uploaded PDF in the user's folder and index it."""
+    path = upload_path(user_id, filename)
     settings = get_settings()
 
     if not data:
@@ -73,29 +78,32 @@ def ingest_pdf(filename: str, data: bytes) -> IngestResult:
         raise ValueError(f"PDF is larger than {settings.max_upload_mb} MB.")
     if not data.startswith(b"%PDF"):
         raise ValueError(f"{filename} is not a valid PDF file.")
-    if path.exists() or _is_indexed(filename):
+    with session_scope() as session:
+        already_indexed = _find(session, user_id, filename) is not None
+    if path.exists() or already_indexed:
         raise DuplicateDocumentError(f"{filename} is already uploaded.")
 
     path.write_bytes(data)
     try:
-        return _index_file(path)
+        return _index_file(user_id, path)
     except Exception:
         logger.exception("Processing failed, removing %s", filename)
         path.unlink(missing_ok=True)
         raise
 
 
-def list_documents() -> list[dict]:
+def list_documents(user_id: uuid.UUID) -> list[dict]:
     with session_scope() as session:
         rows = session.execute(
             select(Document.filename, Document.total_pages, func.count(Chunk.id))
             .outerjoin(Chunk)
+            .where(Document.user_id == user_id)
             .group_by(Document.id)
         ).all()
     indexed = {name: (pages, chunks) for name, pages, chunks in rows}
 
     documents = []
-    for path in sorted(get_settings().upload_dir.glob("*.pdf")):
+    for path in sorted(user_upload_dir(user_id).glob("*.pdf")):
         pages, chunks = indexed.get(path.name, (None, 0))
         documents.append({
             "filename": path.name,
@@ -107,11 +115,11 @@ def list_documents() -> list[dict]:
     return documents
 
 
-def delete_document(filename: str) -> dict:
+def delete_document(user_id: uuid.UUID, filename: str) -> dict:
     safe_pdf_name(filename)
+    path = upload_path(user_id, filename)
     with session_scope() as session:
-        document = session.scalar(select(Document).where(Document.filename == filename))
-        path = upload_path(filename)
+        document = _find(session, user_id, filename)
         if document is None and not path.exists():
             raise FileNotFoundError(f"PDF not found: {filename}")
         removed = 0
@@ -121,16 +129,18 @@ def delete_document(filename: str) -> dict:
             )
             session.delete(document)
     path.unlink(missing_ok=True)
-    logger.info("Deleted %s and %d chunks", filename, removed)
+    logger.info("Deleted %s for user %s (%d chunks)", filename, user_id, removed)
     return {"message": f"{filename} deleted successfully.", "vectors_removed": removed}
 
 
-def index_missing_documents() -> list[IngestResult]:
-    """Index PDFs that exist in the upload folder but not in the database."""
+def index_missing_documents(user_id: uuid.UUID) -> list[IngestResult]:
+    """Index PDFs in the user's folder that are not in the database yet."""
     with session_scope() as session:
-        indexed = set(session.scalars(select(Document.filename)))
+        indexed = set(
+            session.scalars(select(Document.filename).where(Document.user_id == user_id))
+        )
     return [
-        _index_file(path)
-        for path in sorted(get_settings().upload_dir.glob("*.pdf"))
+        _index_file(user_id, path)
+        for path in sorted(user_upload_dir(user_id).glob("*.pdf"))
         if path.name not in indexed
     ]

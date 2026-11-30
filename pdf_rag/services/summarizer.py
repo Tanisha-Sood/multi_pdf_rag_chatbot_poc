@@ -1,3 +1,5 @@
+import uuid
+
 from langchain_core.output_parsers import StrOutputParser
 
 from pdf_rag.core.config import get_settings
@@ -13,9 +15,9 @@ logger = get_logger(__name__)
 MAX_PARALLEL_CALLS = 4
 
 
-def summarize_pdf(filename: str) -> str:
+def summarize_pdf(user_id: uuid.UUID, filename: str) -> str:
     """Map-reduce summary: summarize batches in parallel, then merge them."""
-    text = pages_to_text(load_pdf(existing_upload_path(filename)))
+    text = pages_to_text(load_pdf(existing_upload_path(user_id, filename)))
     batches = split_text(text, get_settings().summary_batch_chars)
     logger.info("Summarizing %s in %d batch(es)", filename, len(batches))
 
@@ -31,5 +33,5 @@ def summarize_pdf(filename: str) -> str:
     return final_chain.invoke({"summaries": "\n\n---\n\n".join(partials)})
 
 
-def summarize_pdfs(filenames: list[str]) -> dict[str, str]:
-    return {filename: summarize_pdf(filename) for filename in filenames}
+def summarize_pdfs(user_id: uuid.UUID, filenames: list[str]) -> dict[str, str]:
+    return {filename: summarize_pdf(user_id, filename) for filename in filenames}

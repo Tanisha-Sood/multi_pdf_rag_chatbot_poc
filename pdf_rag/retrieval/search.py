@@ -1,6 +1,7 @@
 """Hybrid retrieval: pgvector similarity + Postgres full-text search, fused with RRF,
 then optionally reranked by a local cross-encoder (FlashRank, no API cost)."""
 
+import uuid
 from functools import lru_cache
 
 from langchain_core.documents import Document as LCDocument
@@ -31,24 +32,28 @@ def _to_lc_document(chunk: Chunk, filename: str, score: float) -> LCDocument:
     )
 
 
-def _scoped(stmt: Select, filename: str | None) -> Select:
-    stmt = stmt.join(Document, Chunk.document_id == Document.id)
+def _scoped(stmt: Select, user_id: uuid.UUID, filename: str | None) -> Select:
+    stmt = stmt.join(Document, Chunk.document_id == Document.id).where(Document.user_id == user_id)
     return stmt.where(Document.filename == filename) if filename else stmt
 
 
-def vector_search(query: str, filename: str | None = None, k: int | None = None) -> list[LCDocument]:
+def vector_search(
+    query: str, user_id: uuid.UUID, filename: str | None = None, k: int | None = None
+) -> list[LCDocument]:
     """Nearest chunks by cosine similarity."""
     k = k or get_settings().top_k
     query_embedding = llm.get_embeddings().embed_query(query)
     distance = Chunk.embedding.cosine_distance(query_embedding)
 
-    stmt = _scoped(select(Chunk, Document.filename, (1 - distance).label("score")), filename)
+    stmt = _scoped(select(Chunk, Document.filename, (1 - distance).label("score")), user_id, filename)
     with session_scope() as session:
         rows = session.execute(stmt.order_by(distance).limit(k)).all()
     return [_to_lc_document(*row) for row in rows]
 
 
-def keyword_search(query: str, filename: str | None = None, k: int | None = None) -> list[LCDocument]:
+def keyword_search(
+    query: str, user_id: uuid.UUID, filename: str | None = None, k: int | None = None
+) -> list[LCDocument]:
     """Full-text search; any query term may match (OR), ranked by ts_rank_cd."""
     k = k or get_settings().top_k
     # plainto_tsquery ANDs every word, which is too strict for natural questions.
@@ -57,7 +62,7 @@ def keyword_search(query: str, filename: str | None = None, k: int | None = None
     )
     rank = func.ts_rank_cd(Chunk.tsv, ts_query)
 
-    stmt = _scoped(select(Chunk, Document.filename, rank.label("score")), filename)
+    stmt = _scoped(select(Chunk, Document.filename, rank.label("score")), user_id, filename)
     stmt = stmt.where(Chunk.tsv.op("@@")(ts_query)).order_by(rank.desc()).limit(k)
     with session_scope() as session:
         rows = session.execute(stmt).all()
@@ -104,17 +109,19 @@ def rerank(query: str, docs: list[LCDocument], k: int) -> list[LCDocument]:
     return reranked
 
 
-def search(query: str, filename: str | None = None, k: int | None = None) -> list[LCDocument]:
+def search(
+    query: str, user_id: uuid.UUID, filename: str | None = None, k: int | None = None
+) -> list[LCDocument]:
     """Main retrieval entry point used by the chat agent."""
     settings = get_settings()
     k = k or settings.top_k
 
     if settings.retrieval_mode == "vector":
-        candidates = vector_search(query, filename, settings.candidate_k)
+        candidates = vector_search(query, user_id, filename, settings.candidate_k)
     else:
         candidates = reciprocal_rank_fusion(
-            vector_search(query, filename, settings.candidate_k),
-            keyword_search(query, filename, settings.candidate_k),
+            vector_search(query, user_id, filename, settings.candidate_k),
+            keyword_search(query, user_id, filename, settings.candidate_k),
         )
 
     if settings.reranker == "flashrank":
